@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FLIR Patient Image Logger</title>
+  <style>
+    :root {
+      --bg: #F3F4F6;
+      --card: #FFFFFF;
+      --border: #D1D5DB;
+      --accent: #2563EB;
+      --stop: #DC2626;
+      --text: #1F2937;
+      --text-light: #6B7280;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 0;
+    }
+    .container {
+      max-width: 740px;
+      margin: 0 auto;
+      padding: 24px 16px;
+    }
+    h1 {
+      font-size: 24px;
+      margin-bottom: 24px;
+      color: var(--text);
+    }
+    .card {
+      background-color: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px 24px;
+      margin-bottom: 16px;
+    }
+    
+    /* Grid Layout for Form */
+    .form-grid {
+      display: grid;
+      gap: 12px;
+    }
+    .row-1 {
+      grid-column: 1 / -1;
+    }
+    .row-2 {
+      grid-column: 1 / -1;
+    }
+    .row-3 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    
+    label {
+      display: block;
+      font-size: 14px;
+      font-weight: 500;
+      margin-bottom: 4px;
+    }
+    
+    input[type="text"], input[type="number"] {
+      width: 100%;
+      height: 38px;
+      padding: 8px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 14px;
+      box-sizing: border-box;
+      outline: none;
+      transition: all 0.2s;
+    }
+    input[type="text"]:focus, input[type="number"]:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(37,99,235,0.15);
+    }
+    input:disabled {
+      background-color: #F9FAFB;
+      color: #9CA3AF;
+      cursor: not-allowed;
+    }
+
+    /* Custom Checkbox */
+    .checkbox-wrapper {
+      display: flex;
+      align-items: center;
+      cursor: pointer;
+      user-select: none;
+      margin-top: 8px;
+    }
+    .checkbox-wrapper input {
+      display: none;
+    }
+    .custom-checkbox {
+      width: 20px;
+      height: 20px;
+      border: 2px solid var(--border);
+      border-radius: 4px;
+      margin-right: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+    }
+    .checkbox-wrapper input:checked + .custom-checkbox {
+      background-color: var(--accent);
+      border-color: var(--accent);
+    }
+    .custom-checkbox svg {
+      width: 12px;
+      height: 12px;
+      fill: none;
+      stroke: white;
+      stroke-width: 2.5;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      opacity: 0;
+    }
+    .checkbox-wrapper input:checked + .custom-checkbox svg {
+      opacity: 1;
+    }
+    .checkbox-wrapper input:disabled + .custom-checkbox {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* Session Controls */
+    #session-controls {
+      text-align: center;
+      transition: all 0.3s;
+    }
+    #session-controls.session-active {
+      border-color: #DC2626;
+      box-shadow: 0 0 0 3px rgba(220,38,38,0.15);
+    }
+    
+    .btn {
+      padding: 12px 28px;
+      font-size: 15px;
+      font-weight: 600;
+      border: none;
+      border-radius: 8px;
+      color: white;
+      min-width: 150px;
+      cursor: pointer;
+      transition: opacity 0.2s;
+    }
+    .btn:hover {
+      opacity: 0.9;
+    }
+    .btn-start { background-color: #10B981; }
+    .btn-stop { background-color: var(--stop); }
+    .btn-cancel { background-color: #6B7280; margin-left: 8px; }
+    
+    .timer-display {
+      font-size: 28px;
+      font-family: monospace;
+      font-weight: 700;
+      color: var(--stop);
+      display: block;
+      margin: 16px auto 0;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Table */
+    .table-container {
+      overflow-x: auto;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+    th, td {
+      padding: 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+    th {
+      font-weight: 600;
+      color: var(--text-light);
+      white-space: nowrap;
+    }
+    .badge {
+      padding: 4px 8px;
+      border-radius: 4px;
+      font-size: 12px;
+      font-weight: 600;
+      color: white;
+      white-space: nowrap;
+      display: inline-block;
+    }
+    .badge-diabetic { background-color: #EF4444; }
+    .badge-non { background-color: #10B981; }
+    .btn-delete {
+      background: none;
+      border: none;
+      color: var(--stop);
+      cursor: pointer;
+      font-weight: 500;
+    }
+    .btn-delete:hover { text-decoration: underline; }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background-color: #1E293B;
+      color: white;
+      padding: 10px 18px;
+      border-radius: 8px;
+      font-size: 13px;
+      opacity: 0;
+      transition: opacity 0.3s;
+      pointer-events: none;
+    }
+    .toast.visible {
+      opacity: 1;
+    }
+    
+    .empty-state {
+      text-align: center;
+      color: var(--text-light);
+      padding: 24px 0;
+    }
+    
+    .flex-between {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    
+    .btn-export {
+      background-color: #3B82F6;
+      padding: 8px 16px;
+      min-width: auto;
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <h1>FLIR Patient Image Logger</h1>
+  
+  <div class="card">
+    <div class="form-grid">
+      <div class="row-1">
+        <label for="field-name">Patient Name</label>
+        <input type="text" id="field-name" placeholder="Enter patient name">
+      </div>
+      
+      <div class="row-2">
+        <label class="checkbox-wrapper">
+          <input type="checkbox" id="field-diabetic">
+          <div class="custom-checkbox">
+            <svg viewBox="0 0 12 10"><polyline points="1.5 6 4.5 9 10.5 1"></polyline></svg>
+          </div>
+          Diabetic
+        </label>
+      </div>
+      
+      <div class="row-3">
+        <div>
+          <label for="field-glucose">Glucose (mg/dL)</label>
+          <input type="number" id="field-glucose" step="0.1" placeholder="Optional">
+        </div>
+        <div>
+          <label for="field-hba1c">HbA1c (%)</label>
+          <input type="number" id="field-hba1c" step="0.1" placeholder="Optional">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" id="session-controls">
+    <button class="btn btn-start" id="btn-start">Start Session</button>
+    <div id="active-controls" class="hidden">
+      <button class="btn btn-stop" id="btn-stop">Stop Session</button>
+      <button class="btn btn-cancel" id="btn-cancel">Cancel</button>
+      <div class="timer-display" id="timer-display">00:00:00</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="flex-between" style="margin-bottom: 16px;">
+      <h2 style="margin: 0; font-size: 18px;">Records</h2>
+      <button class="btn btn-export" id="btn-export">Export CSV</button>
+    </div>
+    
+    <div id="empty-state" class="empty-state">
+      No records yet. Fill in patient details and click Start Session.
+    </div>
+    
+    <div class="table-container" id="table-container" class="hidden">
+      <table id="records-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Name</th>
+            <th>Diabetic</th>
+            <th>Glucose</th>
+            <th>HbA1c</th>
+            <th>Start (Local)</th>
+            <th>Stop (Local)</th>
+            <th>Duration</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="records-body">
+          <!-- Rows inserted by JS -->
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  let sessionStart = null;
+  let timerInterval = null;
+  
+  // Local storage setup for mock backend
+  const DB_KEY = 'flir_patients_local';
+  
+  function getRecords() {
+    return JSON.parse(localStorage.getItem(DB_KEY) || '[]');
+  }
+  
+  function saveRecord(record) {
+    const records = getRecords();
+    record.id = Date.now(); // Mock ID
+    record.created_at = new Date().toISOString();
+    records.push(record);
+    localStorage.setItem(DB_KEY, JSON.stringify(records));
+  }
+  
+  function deleteRecord(id) {
+    let records = getRecords();
+    records = records.filter(r => r.id !== id);
+    localStorage.setItem(DB_KEY, JSON.stringify(records));
+    loadRecords();
+  }
+
+  function showToast(msg) {
+    const toast = document.getElementById('toast');
+    toast.textContent = msg;
+    toast.classList.add('visible');
+    setTimeout(() => toast.classList.remove('visible'), 2500);
+  }
+
+  function formatTime(totalSeconds) {
+    const h = Math.floor(totalSeconds / 3600);
+    const m = Math.floor((totalSeconds % 3600) / 60);
+    const s = totalSeconds % 60;
+    return `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+  }
+  
+  function formatMMSS(totalSeconds) {
+    const m = Math.floor(totalSeconds / 60);
+    const s = totalSeconds % 60;
+    return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+  }
+
+  function updateTimer() {
+    if (!sessionStart) return;
+    const now = new Date();
+    const diffSeconds = Math.floor((now - new Date(sessionStart)) / 1000);
+    document.getElementById('timer-display').textContent = formatTime(diffSeconds);
+  }
+
+  function setFormDisabled(disabled) {
+    document.getElementById('field-name').disabled = disabled;
+    document.getElementById('field-diabetic').disabled = disabled;
+    document.getElementById('field-glucose').disabled = disabled;
+    document.getElementById('field-hba1c').disabled = disabled;
+  }
+  
+  function resetForm() {
+    document.getElementById('field-name').value = '';
+    document.getElementById('field-diabetic').checked = false;
+    document.getElementById('field-glucose').value = '';
+    document.getElementById('field-hba1c').value = '';
+  }
+
+  document.getElementById('btn-start').addEventListener('click', () => {
+    const name = document.getElementById('field-name').value.trim();
+    if (!name) {
+      showToast('Patient name is required');
+      return;
+    }
+    
+    sessionStart = new Date().toISOString();
+    setFormDisabled(true);
+    
+    document.getElementById('btn-start').classList.add('hidden');
+    document.getElementById('active-controls').classList.remove('hidden');
+    document.getElementById('session-controls').classList.add('session-active');
+    
+    document.getElementById('timer-display').textContent = '00:00:00';
+    timerInterval = setInterval(updateTimer, 1000);
+  });
+
+  document.getElementById('btn-stop').addEventListener('click', () => {
+    clearInterval(timerInterval);
+    const sessionStop = new Date().toISOString();
+    const durationSeconds = Math.floor((new Date(sessionStop) - new Date(sessionStart)) / 1000);
+    
+    const body = {
+      name: document.getElementById('field-name').value.trim(),
+      diabetic: document.getElementById('field-diabetic').checked ? 1 : 0,
+      glucose: document.getElementById('field-glucose').value ? parseFloat(document.getElementById('field-glucose').value) : null,
+      hba1c: document.getElementById('field-hba1c').value ? parseFloat(document.getElementById('field-hba1c').value) : null,
+      session_start: sessionStart,
+      session_stop: sessionStop,
+      duration_seconds: durationSeconds
+    };
+    
+    saveRecord(body);
+    showToast('Record saved locally');
+    
+    loadRecords();
+    resetForm();
+    endSession();
+  });
+
+  document.getElementById('btn-cancel').addEventListener('click', () => {
+    if (confirm('Cancel this session? No data will be saved.')) {
+      endSession();
+      setFormDisabled(false); // keep values but re-enable
+    }
+  });
+
+  function endSession() {
+    clearInterval(timerInterval);
+    sessionStart = null;
+    
+    document.getElementById('btn-start').classList.remove('hidden');
+    document.getElementById('active-controls').classList.add('hidden');
+    document.getElementById('session-controls').classList.remove('session-active');
+    setFormDisabled(false);
+  }
+
+  function loadRecords() {
+    const records = getRecords();
+    const tbody = document.getElementById('records-body');
+    const emptyState = document.getElementById('empty-state');
+    const tableContainer = document.getElementById('table-container');
+    
+    tbody.innerHTML = '';
+    
+    if (records.length === 0) {
+      emptyState.classList.remove('hidden');
+      tableContainer.classList.add('hidden');
+      return;
+    }
+    
+    emptyState.classList.add('hidden');
+    tableContainer.classList.remove('hidden');
+    
+    records.forEach((r, i) => {
+      const tr = document.createElement('tr');
+      const isDiabetic = r.diabetic === 1;
+      const badgeClass = isDiabetic ? 'badge-diabetic' : 'badge-non';
+      const badgeText = isDiabetic ? 'Diabetic' : 'Non-diabetic';
+      
+      const dStart = new Date(r.session_start);
+      const startLocal = `${dStart.getFullYear()}-${String(dStart.getMonth()+1).padStart(2,'0')}-${String(dStart.getDate()).padStart(2,'0')} ${String(dStart.getHours()).padStart(2,'0')}:${String(dStart.getMinutes()).padStart(2,'0')}:${String(dStart.getSeconds()).padStart(2,'0')}`;
+      
+      const dStop = new Date(r.session_stop);
+      const stopLocal = `${dStop.getFullYear()}-${String(dStop.getMonth()+1).padStart(2,'0')}-${String(dStop.getDate()).padStart(2,'0')} ${String(dStop.getHours()).padStart(2,'0')}:${String(dStop.getMinutes()).padStart(2,'0')}:${String(dStop.getSeconds()).padStart(2,'0')}`;
+      
+      tr.innerHTML = `
+        <td>${i + 1}</td>
+        <td>${r.name}</td>
+        <td><span class="badge ${badgeClass}">${badgeText}</span></td>
+        <td>${r.glucose ?? '-'}</td>
+        <td>${r.hba1c ?? '-'}</td>
+        <td title="${r.session_start}">${startLocal}</td>
+        <td title="${r.session_stop}">${stopLocal}</td>
+        <td>${formatMMSS(r.duration_seconds)}</td>
+        <td><button class="btn-delete" onclick="deleteRecord(${r.id})">Delete</button></td>
+      `;
+      tbody.appendChild(tr);
+    });
+  }
+
+  document.getElementById('btn-export').addEventListener('click', () => {
+    const records = getRecords();
+    const headers = ['Record_Number','Patient_Name','Diabetic','Glucose_mgdL','HbA1c_pct','Session_Start_UTC','Session_Stop_UTC','Duration_Seconds','Created_At'];
+    
+    const rows = records.map((r, i) => [
+      i + 1, r.name, r.diabetic,
+      r.glucose ?? '', r.hba1c ?? '',
+      r.session_start, r.session_stop,
+      r.duration_seconds, r.created_at
+    ]);
+    
+    const csv = [headers, ...rows]
+      .map(row => row.map(v => `"${v}"`).join(","))
+      .join("\n");
+      
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'flir_patients_local.csv';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  });
+
+  // Init
+  loadRecords();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,215 @@
+﻿Product Requirements Document â€” Local Build
+FLIR Patient Image Logger
+Timestamp-Based Clinical Session Capture â€” Node.js + SQLite
+1. Background and purpose
+Doctors use a FLIR E96 thermal camera to photograph up to six body parts per patient: left foot, right foot, left hand, right hand, tongue, and face. The camera saves images as FLIR0001.jpeg, FLIR0002.jpeg, etc. and embeds an EXIF timestamp in every file. There is no in-camera way to associate images with patients.
+This web application solves that by recording a time bracket per patient session. The doctor clicks Start before photographing a patient and Stop when done. The system records the exact UTC timestamps of both events and saves the patient record to a local SQLite database. A Python post-processing script then matches FLIR image files â€” by their EXIF DateTimeOriginal â€” to the correct patient.
+The server runs on one PC in the clinic. Any phone or laptop on the same Wi-Fi opens it via http://<pc-ip>:3000 with no installation required on the client device.
+2. Tech stack
+3. File structure
+The agent must create exactly the following files:
+flir-logger/
+â”œâ”€â”€ server.js          # Express app â€” all routes and DB logic
+â”œâ”€â”€ package.json       # dependencies: express, better-sqlite3
+â”œâ”€â”€ flir_logger.db     # SQLite file â€” created automatically on first run
+â””â”€â”€ public/
+    â””â”€â”€ index.html     # Entire frontend: HTML + CSS + JS in one file
+Express serves the public/ folder as static files. All API routes are prefixed with /api. The SQLite database file is created in the project root on first startup if it does not exist.
+4. Database schema
+4.1 Table: patients
+CREATE TABLE IF NOT EXISTS patients (
+  id               INTEGER PRIMARY KEY AUTOINCREMENT,
+  name             TEXT    NOT NULL,
+  diabetic         INTEGER NOT NULL,   -- 0 = Non-diabetic, 1 = Diabetic
+  glucose          REAL,               -- mg/dL, nullable
+  hba1c            REAL,               -- %, nullable
+  session_start    TEXT    NOT NULL,   -- ISO 8601 UTC from browser
+  session_stop     TEXT    NOT NULL,   -- ISO 8601 UTC from browser
+  duration_seconds INTEGER NOT NULL,
+  created_at       TEXT    NOT NULL    -- ISO 8601 UTC set by server at insert
+);
+diabetic: INTEGER 0 or 1 only. Never stored as text.
+glucose and hba1c: REAL, nullable. Stored as NULL if left blank â€” never as 0.
+session_start / session_stop: TEXT ISO 8601 UTC strings sent from the browser (new Date().toISOString()).
+created_at: set server-side at insert time using new Date().toISOString() in Node.js.
+5. API specification
+All routes are in server.js. Base URL: http://<host>:3000. The frontend calls these with fetch().
+5.1  POST /api/patients  â€” Save a record
+Request body (JSON):
+{
+  "name":             "string (required, non-empty after trim)",
+  "diabetic":         0 or 1  (required integer),
+  "glucose":          number or null,
+  "hba1c":            number or null,
+  "session_start":    "ISO 8601 UTC string (required)",
+  "session_stop":     "ISO 8601 UTC string (required)",
+  "duration_seconds": integer (required)
+}
+Validation â€” return HTTP 400 with { error: '...' } if any fail:
+name: must be non-empty after .trim()
+diabetic: must be exactly 0 or 1
+glucose: if not null, must be a positive number
+hba1c: if not null, must be a positive number
+session_start and session_stop: must be present strings
+session_stop must be after session_start
+Success response (HTTP 201):
+{ "id": <new record id>, "message": "Record saved" }
+5.2  GET /api/patients  â€” Get all records
+Returns all records ordered by id ascending.
+Success response (HTTP 200):
+{ "records": [ { ...all columns... }, ... ], "total": <count> }
+5.3  DELETE /api/patients/:id  â€” Delete a record
+If id does not exist return HTTP 404 with { error: 'Not found' }.
+Success response (HTTP 200):
+{ "message": "Record deleted" }
+5.4  GET /api/export/csv  â€” Download CSV
+Response headers:
+Content-Type: text/csv
+Content-Disposition: attachment; filename="flir_patients.csv"
+If no records exist, return header row only (HTTP 200, not an error).
+6. CSV export specification
+NULL glucose or hba1c must be written as empty strings, not as 'null' or 'undefined'. All values must be double-quoted. Build the CSV as a plain string in Node.js â€” no external library needed.
+7. server.js implementation guide
+7.1 Imports and setup
+const express = require('express');
+const Database = require('better-sqlite3');
+const path = require('path');
+const app = express();
+const PORT = 3000;
+const db = new Database('flir_logger.db');
+app.use(express.json());
+app.use(express.static(path.join(__dirname, 'public')));
+7.2 Database initialisation
+Run immediately after creating the db instance (before any routes):
+db.exec(`
+  CREATE TABLE IF NOT EXISTS patients (
+    id               INTEGER PRIMARY KEY AUTOINCREMENT,
+    name             TEXT    NOT NULL,
+    diabetic         INTEGER NOT NULL,
+    glucose          REAL,
+    hba1c            REAL,
+    session_start    TEXT    NOT NULL,
+    session_stop     TEXT    NOT NULL,
+    duration_seconds INTEGER NOT NULL,
+    created_at       TEXT    NOT NULL
+  )
+`);
+7.3 POST /api/patients
+app.post('/api/patients', (req, res) => {
+  const { name, diabetic, glucose, hba1c,
+          session_start, session_stop, duration_seconds } = req.body;
+  // validation
+  if (!name || !name.trim()) return res.status(400).json({ error: 'Name required' });
+  if (diabetic !== 0 && diabetic !== 1) return res.status(400).json({ error: 'diabetic must be 0 or 1' });
+  if (!session_start || !session_stop) return res.status(400).json({ error: 'Timestamps required' });
+  if (new Date(session_stop) <= new Date(session_start)) return res.status(400).json({ error: 'Stop must be after start' });
+  const stmt = db.prepare(`
+    INSERT INTO patients (name, diabetic, glucose, hba1c,
+      session_start, session_stop, duration_seconds, created_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?)`);
+  const result = stmt.run(
+    name.trim(), diabetic,
+    glucose ?? null, hba1c ?? null,
+    session_start, session_stop,
+    duration_seconds, new Date().toISOString()
+  );
+  res.status(201).json({ id: result.lastInsertRowid, message: 'Record saved' });
+});
+7.4 GET /api/patients
+app.get('/api/patients', (req, res) => {
+  const records = db.prepare('SELECT * FROM patients ORDER BY id ASC').all();
+  res.json({ records, total: records.length });
+});
+7.5 DELETE /api/patients/:id
+app.delete('/api/patients/:id', (req, res) => {
+  const result = db.prepare('DELETE FROM patients WHERE id = ?').run(req.params.id);
+  if (result.changes === 0) return res.status(404).json({ error: 'Not found' });
+  res.json({ message: 'Record deleted' });
+});
+7.6 GET /api/export/csv
+app.get('/api/export/csv', (req, res) => {
+  const records = db.prepare('SELECT * FROM patients ORDER BY id ASC').all();
+  const headers = ['Record_Number','Patient_Name','Diabetic','Glucose_mgdL',
+    'HbA1c_pct','Session_Start_UTC','Session_Stop_UTC','Duration_Seconds','Created_At'];
+  const rows = records.map((r, i) => [
+    i + 1, r.name, r.diabetic,
+    r.glucose ?? '', r.hba1c ?? '',
+    r.session_start, r.session_stop,
+    r.duration_seconds, r.created_at
+  ]);
+  const csv = [headers, ...rows]
+    .map(row => row.map(v => `"${v}"`).join(","))
+    .join("\n");
+  res.setHeader('Content-Type', 'text/csv');
+  res.setHeader('Content-Disposition', 'attachment; filename=flir_patients.csv');
+  res.send(csv);
+});
+7.7 Start server
+app.listen(PORT, '0.0.0.0', () => {
+  console.log(`Server running at http://localhost:${PORT}`);
+});
+host '0.0.0.0' makes the server reachable from any device on the same Wi-Fi. Clinic staff open http://<pc-local-ip>:3000 on their phone or laptop.
+8. package.json
+{
+  "name": "flir-logger",
+  "version": "1.0.0",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "dependencies": {
+    "express": "^4.18.2",
+    "better-sqlite3": "^9.4.3"
+  }
+}
+To run: npm install then npm start. The .db file is created automatically on first start.
+9. Frontend specification  (public/index.html)
+Single self-contained file. <style> in <head>. <script> at bottom of <body>. Communicates with backend via fetch().
+9.1 Page sections
+9.2 Patient form fields
+Checkbox styling: hide the native input. Render a custom 20x20px square (border 2px solid --border, border-radius 4px). When checked: fill with --accent, show white SVG checkmark inside. The label 'Diabetic' sits to the right of the checkbox. The entire label+box unit is clickable.
+Layout: Patient name full width on row 1. Diabetic checkbox on row 2 left column. Glucose and HbA1c on row 3 as two equal columns. CSS grid, gap 12px.
+9.3 Session controls â€” two states
+Idle state (default)
+Show btn-start (green). Hide btn-stop, btn-cancel, timer-display.
+Clicking btn-start: if field-name is empty show toast and abort. Otherwise record sessionStart = new Date().toISOString(), disable form fields, transition to active state.
+Active state
+Hide btn-start. Show btn-stop (red) and btn-cancel (grey). Show timer-display counting up in HH:MM:SS.
+Add class 'session-active' to #session-controls (red glow border).
+Disable all four form fields.
+btn-stop: record sessionStop = new Date().toISOString(), compute duration_seconds = Math.floor((new Date(sessionStop) - new Date(sessionStart)) / 1000), POST to /api/patients, on success call loadRecords() and resetForm(), transition to idle.
+btn-cancel: confirm dialog. If confirmed: clear interval, re-enable fields, transition to idle. No API call.
+9.4 Records table
+On page load and after every save or delete: fetch GET /api/patients and re-render the table body.
+Empty state: hide table, show paragraph 'No records yet. Fill in patient details and click Start Session.'
+Table columns (in order): #, Name, Diabetic (badge: âœ“ Diabetic red bg when 1, â€” Non-diabetic green bg when 0), Glucose, HbA1c, Session Start (UTC), Session Stop (UTC), Duration (MM:SS), Delete button.
+Delete: calls DELETE /api/patients/{id} then loadRecords().
+Export CSV: window.location.href = '/api/export/csv'
+resetForm(): clears all text/number fields and sets field-diabetic.checked = false.
+9.5 POST body construction
+const body = {
+  name:             document.getElementById('field-name').value.trim(),
+  diabetic:         document.getElementById('field-diabetic').checked ? 1 : 0,
+  glucose:          document.getElementById('field-glucose').value
+                      ? parseFloat(document.getElementById('field-glucose').value) : null,
+  hba1c:            document.getElementById('field-hba1c').value
+                      ? parseFloat(document.getElementById('field-hba1c').value) : null,
+  session_start:    sessionStart,
+  session_stop:     sessionStop,
+  duration_seconds: durationSeconds
+};
+10. Visual design
+Content column: max-width 740px, centered, padding 24px 16px. Page background: --bg.
+Cards: background --card, border 1px solid --border, border-radius 10px, padding 20px 24px, margin-bottom 16px.
+Inputs: height 38px, padding 8px 12px, border 1px solid --border, border-radius 6px, font-size 14px. Focus: border-color --accent, box-shadow 0 0 0 3px rgba(37,99,235,0.15).
+Action buttons: padding 12px 28px, font-size 15px, font-weight 600, border none, border-radius 8px, color white, min-width 150px.
+Timer: font-size 28px, font-family monospace, font-weight 700, color --stop, display block, margin 16px auto 0.
+.session-active: border-color #DC2626, box-shadow 0 0 0 3px rgba(220,38,38,0.15).
+Toast: fixed bottom-right, background #1E293B, white text, padding 10px 18px, border-radius 8px, font-size 13px, opacity 0 â†’ 1 on class 'visible', removed after 2500ms.
+11. Acceptance criteria
+12. Python image-mapping script notes (out of scope)
+For reference only. The post-processing script will:
+Read flir_patients.csv exported from this app.
+For each FLIR*.jpeg in the image folder, read EXIF DateTimeOriginal and convert to UTC datetime.
+Match each image to the patient whose Session_Start_UTC âˆ’ 5s â‰¤ image_time â‰¤ Session_Stop_UTC + 5s.
+The Â±5s buffer handles clock drift between the FLIR E96 and the PC.
+Write unmatched images to unmatched_images.csv for manual review.
+
