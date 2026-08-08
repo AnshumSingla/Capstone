@@ -1,4 +1,4 @@
-flir-mapper/images
 flir-mapper/mapped_images
 flir-mapper/unmatched_images.csv
 flir-mapper/node_modules
+flir-mapper/images

@@ -22,7 +22,7 @@
       padding: 0;
     }
     .container {
-      max-width: 740px;
+      max-width: 1200px;
       margin: 0 auto;
       padding: 24px 16px;
     }
@@ -63,7 +63,7 @@
       margin-bottom: 4px;
     }
     
-    input[type="text"], input[type="number"] {
+    input[type="text"], input[type="number"], select {
       width: 100%;
       height: 38px;
       padding: 8px 12px;
@@ -74,11 +74,11 @@
       outline: none;
       transition: all 0.2s;
     }
-    input[type="text"]:focus, input[type="number"]:focus {
+    input[type="text"]:focus, input[type="number"]:focus, select:focus {
       border-color: var(--accent);
       box-shadow: 0 0 0 3px rgba(37,99,235,0.15);
     }
-    input:disabled {
+    input:disabled, select:disabled {
       background-color: #F9FAFB;
       color: #9CA3AF;
       cursor: not-allowed;
@@ -199,14 +199,6 @@
     }
     .badge-diabetic { background-color: #EF4444; }
     .badge-non { background-color: #10B981; }
-    .btn-delete {
-      background: none;
-      border: none;
-      color: var(--stop);
-      cursor: pointer;
-      font-weight: 500;
-    }
-    .btn-delete:hover { text-decoration: underline; }
 
     /* Toast */
     .toast {
@@ -221,6 +213,7 @@
       opacity: 0;
       transition: opacity 0.3s;
       pointer-events: none;
+      z-index: 9999;
     }
     .toast.visible {
       opacity: 1;
@@ -251,37 +244,74 @@
 <div class="container">
   <h1>FLIR Patient Image Logger</h1>
   
-  <div class="card">
-    <div class="form-grid">
-      <div class="row-1">
-        <label for="field-name">Patient Name</label>
-        <input type="text" id="field-name" placeholder="Enter patient name">
-      </div>
-      
-      <div class="row-2">
-        <label class="checkbox-wrapper">
-          <input type="checkbox" id="field-diabetic">
-          <div class="custom-checkbox">
-            <svg viewBox="0 0 12 10"><polyline points="1.5 6 4.5 9 10.5 1"></polyline></svg>
-          </div>
-          Diabetic
-        </label>
-      </div>
-      
-      <div class="row-3">
-        <div>
-          <label for="field-glucose">Glucose (mg/dL)</label>
-          <input type="number" id="field-glucose" step="0.1" placeholder="Optional">
+  <div style="display: flex; gap: 24px; flex-wrap: wrap;">
+    <!-- Patient Form -->
+    <div class="card" style="flex: 2; min-width: 400px; margin-bottom: 0;">
+      <h2 style="font-size: 16px; margin-top: 0; margin-bottom: 16px; color: var(--text-light);">Patient Details</h2>
+      <div class="form-grid">
+        <div class="row-1">
+          <label for="field-name">Patient Name</label>
+          <input type="text" id="field-name" placeholder="Enter patient name">
         </div>
-        <div>
-          <label for="field-hba1c">HbA1c (%)</label>
-          <input type="number" id="field-hba1c" step="0.1" placeholder="Optional">
+        
+        <div class="row-2">
+          <label class="checkbox-wrapper">
+            <input type="checkbox" id="field-diabetic">
+            <div class="custom-checkbox">
+              <svg viewBox="0 0 12 10"><polyline points="1.5 6 4.5 9 10.5 1"></polyline></svg>
+            </div>
+            Diabetic
+          </label>
+        </div>
+        
+        <div class="row-3">
+          <div>
+            <label for="field-glucose">Glucose (mg/dL)</label>
+            <div style="display: flex; gap: 8px;">
+              <input type="number" id="field-glucose" step="0.1" placeholder="Optional" style="flex: 1;">
+              <select id="field-glucose-type" style="flex: 1; background-color: white;">
+                <option value="">Type...</option>
+                <option value="Fasting">Fasting</option>
+                <option value="Pre-meal">Pre-meal</option>
+                <option value="Post-meal">Post-meal</option>
+                <option value="Random">Random</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label for="field-hba1c">HbA1c (%)</label>
+            <input type="number" id="field-hba1c" step="0.1" placeholder="Optional">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Parameters Form -->
+    <div class="card" style="flex: 1; min-width: 250px; margin-bottom: 0;">
+      <h2 style="font-size: 16px; margin-top: 0; margin-bottom: 16px; color: var(--text-light);">Camera Parameters</h2>
+      <div class="form-grid" style="grid-template-columns: 1fr 1fr; gap: 12px;">
+        <div style="grid-column: 1 / 2;">
+          <label for="field-emissivity">Emissivity</label>
+          <input type="number" id="field-emissivity" step="0.01" value="0.98">
+        </div>
+        <div style="grid-column: 2 / 3;">
+          <label for="field-humidity">Rel. Humidity (%)</label>
+          <input type="number" id="field-humidity" step="1" value="15">
+        </div>
+        <div style="grid-column: 1 / 2;">
+          <label for="field-temp">Atmos. Temp (°C)</label>
+          <input type="number" id="field-temp" step="0.1" value="25">
+        </div>
+        <div style="grid-column: 2 / 3;">
+          <label for="field-distance">Object Dist. (m)</label>
+          <input type="number" id="field-distance" step="0.1" value="1">
         </div>
       </div>
     </div>
   </div>
 
-  <div class="card" id="session-controls">
+  <!-- Controls -->
+  <div class="card" id="session-controls" style="margin-top: 16px;">
     <button class="btn btn-start" id="btn-start">Start Session</button>
     <div id="active-controls" class="hidden">
       <button class="btn btn-stop" id="btn-stop">Stop Session</button>
@@ -293,7 +323,10 @@
   <div class="card">
     <div class="flex-between" style="margin-bottom: 16px;">
       <h2 style="margin: 0; font-size: 18px;">Records</h2>
-      <button class="btn btn-export" id="btn-export">Export CSV</button>
+      <div>
+        <button class="btn" id="btn-delete-selected" style="background-color: #EF4444; padding: 8px 16px; min-width: auto; font-size: 13px; margin-right: 8px;">Delete Selected</button>
+        <button class="btn btn-export" id="btn-export">Export CSV</button>
+      </div>
     </div>
     
     <div id="empty-state" class="empty-state">
@@ -304,15 +337,20 @@
       <table id="records-table">
         <thead>
           <tr>
+            <th style="width: 30px;"><input type="checkbox" id="select-all"></th>
             <th>#</th>
             <th>Name</th>
             <th>Diabetic</th>
             <th>Glucose</th>
+            <th>Type</th>
             <th>HbA1c</th>
+            <th>Emissivity</th>
+            <th>Humidity</th>
+            <th>Temp</th>
+            <th>Dist.</th>
             <th>Start (Local)</th>
             <th>Stop (Local)</th>
             <th>Duration</th>
-            <th></th>
           </tr>
         </thead>
         <tbody id="records-body">
@@ -329,7 +367,7 @@
   let sessionStart = null;
   let timerInterval = null;
   
-  // Local storage setup for mock backend
+  // Local storage setup
   const DB_KEY = 'flir_patients_local';
   
   function getRecords() {
@@ -342,13 +380,6 @@
     record.created_at = new Date().toISOString();
     records.push(record);
     localStorage.setItem(DB_KEY, JSON.stringify(records));
-  }
-  
-  function deleteRecord(id) {
-    let records = getRecords();
-    records = records.filter(r => r.id !== id);
-    localStorage.setItem(DB_KEY, JSON.stringify(records));
-    loadRecords();
   }
 
   function showToast(msg) {
@@ -382,20 +413,35 @@
     document.getElementById('field-name').disabled = disabled;
     document.getElementById('field-diabetic').disabled = disabled;
     document.getElementById('field-glucose').disabled = disabled;
+    document.getElementById('field-glucose-type').disabled = disabled;
     document.getElementById('field-hba1c').disabled = disabled;
+    
+    document.getElementById('field-emissivity').disabled = disabled;
+    document.getElementById('field-humidity').disabled = disabled;
+    document.getElementById('field-temp').disabled = disabled;
+    document.getElementById('field-distance').disabled = disabled;
   }
   
   function resetForm() {
     document.getElementById('field-name').value = '';
     document.getElementById('field-diabetic').checked = false;
     document.getElementById('field-glucose').value = '';
+    document.getElementById('field-glucose-type').value = '';
     document.getElementById('field-hba1c').value = '';
+    // Parameter inputs keep their defaults/last value rather than clearing completely
   }
 
   document.getElementById('btn-start').addEventListener('click', () => {
     const name = document.getElementById('field-name').value.trim();
     if (!name) {
       showToast('Patient name is required');
+      return;
+    }
+    
+    const glucose = document.getElementById('field-glucose').value;
+    const glucoseType = document.getElementById('field-glucose-type').value;
+    if (glucose && !glucoseType) {
+      showToast('Glucose Type is required when a glucose value is entered');
       return;
     }
     
@@ -419,7 +465,12 @@
       name: document.getElementById('field-name').value.trim(),
       diabetic: document.getElementById('field-diabetic').checked ? 1 : 0,
       glucose: document.getElementById('field-glucose').value ? parseFloat(document.getElementById('field-glucose').value) : null,
+      glucose_type: document.getElementById('field-glucose').value ? document.getElementById('field-glucose-type').value : '',
       hba1c: document.getElementById('field-hba1c').value ? parseFloat(document.getElementById('field-hba1c').value) : null,
+      emissivity: parseFloat(document.getElementById('field-emissivity').value) || 0.98,
+      humidity: parseFloat(document.getElementById('field-humidity').value) || 15,
+      temp: parseFloat(document.getElementById('field-temp').value) || 25,
+      distance: parseFloat(document.getElementById('field-distance').value) || 1,
       session_start: sessionStart,
       session_stop: sessionStop,
       duration_seconds: durationSeconds
@@ -436,7 +487,7 @@
   document.getElementById('btn-cancel').addEventListener('click', () => {
     if (confirm('Cancel this session? No data will be saved.')) {
       endSession();
-      setFormDisabled(false); // keep values but re-enable
+      setFormDisabled(false); 
     }
   });
 
@@ -449,6 +500,30 @@
     document.getElementById('session-controls').classList.remove('session-active');
     setFormDisabled(false);
   }
+
+  // Delete Selection Logic
+  document.getElementById('select-all').addEventListener('change', (e) => {
+    const checkboxes = document.querySelectorAll('.row-checkbox');
+    checkboxes.forEach(cb => cb.checked = e.target.checked);
+  });
+
+  document.getElementById('btn-delete-selected').addEventListener('click', () => {
+    const checkedBoxes = document.querySelectorAll('.row-checkbox:checked');
+    if (checkedBoxes.length === 0) {
+      showToast('No records selected for deletion');
+      return;
+    }
+    
+    if (confirm(`Delete ${checkedBoxes.length} selected record(s)?`)) {
+      let records = getRecords();
+      const idsToDelete = Array.from(checkedBoxes).map(cb => parseInt(cb.value));
+      records = records.filter(r => !idsToDelete.includes(r.id));
+      localStorage.setItem(DB_KEY, JSON.stringify(records));
+      document.getElementById('select-all').checked = false;
+      loadRecords();
+      showToast('Records deleted');
+    }
+  });
 
   function loadRecords() {
     const records = getRecords();
@@ -480,15 +555,20 @@
       const stopLocal = `${dStop.getFullYear()}-${String(dStop.getMonth()+1).padStart(2,'0')}-${String(dStop.getDate()).padStart(2,'0')} ${String(dStop.getHours()).padStart(2,'0')}:${String(dStop.getMinutes()).padStart(2,'0')}:${String(dStop.getSeconds()).padStart(2,'0')}`;
       
       tr.innerHTML = `
+        <td><input type="checkbox" class="row-checkbox" value="${r.id}"></td>
         <td>${i + 1}</td>
         <td>${r.name}</td>
         <td><span class="badge ${badgeClass}">${badgeText}</span></td>
         <td>${r.glucose ?? '-'}</td>
+        <td>${r.glucose_type || '-'}</td>
         <td>${r.hba1c ?? '-'}</td>
+        <td>${r.emissivity ?? '-'}</td>
+        <td>${r.humidity ?? '-'}</td>
+        <td>${r.temp ?? '-'}</td>
+        <td>${r.distance ?? '-'}</td>
         <td title="${r.session_start}">${startLocal}</td>
         <td title="${r.session_stop}">${stopLocal}</td>
         <td>${formatMMSS(r.duration_seconds)}</td>
-        <td><button class="btn-delete" onclick="deleteRecord(${r.id})">Delete</button></td>
       `;
       tbody.appendChild(tr);
     });
@@ -496,11 +576,12 @@
 
   document.getElementById('btn-export').addEventListener('click', () => {
     const records = getRecords();
-    const headers = ['Record_Number','Patient_Name','Diabetic','Glucose_mgdL','HbA1c_pct','Session_Start_UTC','Session_Stop_UTC','Duration_Seconds','Created_At'];
+    const headers = ['Record_Number','Patient_Name','Diabetic','Glucose_mgdL','Glucose_Type','HbA1c_pct','Emissivity','Relative_Humidity_pct','Atmospheric_Temp_C','Object_Distance_m','Session_Start_UTC','Session_Stop_UTC','Duration_Seconds','Created_At'];
     
     const rows = records.map((r, i) => [
       i + 1, r.name, r.diabetic,
-      r.glucose ?? '', r.hba1c ?? '',
+      r.glucose ?? '', r.glucose_type || '', r.hba1c ?? '',
+      r.emissivity ?? '', r.humidity ?? '', r.temp ?? '', r.distance ?? '',
       r.session_start, r.session_stop,
       r.duration_seconds, r.created_at
     ]);
