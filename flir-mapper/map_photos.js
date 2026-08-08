@@ -61,7 +61,17 @@ images.forEach(filename => {
     try {
         const parsed = parser.create(buffer).parse();
         if (parsed.tags && parsed.tags.DateTimeOriginal) {
-            imageDate = new Date(parsed.tags.DateTimeOriginal * 1000);
+            // exif-parser assumes the string is UTC, but the camera saves local time.
+            // We extract the UTC parts and recreate it as a local Date.
+            const wrongUtc = new Date(parsed.tags.DateTimeOriginal * 1000);
+            imageDate = new Date(
+                wrongUtc.getUTCFullYear(),
+                wrongUtc.getUTCMonth(),
+                wrongUtc.getUTCDate(),
+                wrongUtc.getUTCHours(),
+                wrongUtc.getUTCMinutes(),
+                wrongUtc.getUTCSeconds()
+            );
         }
     } catch (e) {
         console.warn(`Could not read EXIF from ${filename}: ${e.message}`);
