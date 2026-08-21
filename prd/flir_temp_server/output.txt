@@ -1,0 +1,469 @@
+
+Product Requirements Document — Server Build
+FLIR Patient Image Logger
+Timestamp-Based Clinical Session Capture — Server Edition
+
+Version
+1.0
+Status
+Ready for agent build
+Date
+May 2026
+Intended reader
+AI coding agent (Claude Code, Cursor, Copilot Workspace)
+Camera
+FLIR E96 — filenames FLIR0001.jpeg, timestamps embedded in EXIF
+Backend
+Python 3.11 + FastAPI + Uvicorn
+Database
+SQLite 3 (via Python built-in sqlite3 module)
+Frontend
+Vanilla HTML + CSS + JS (served as static file by FastAPI)
+Deployment
+Run on any machine on the local network; access via IP:port on any device
+
+1. Background and purpose
+Doctors use a FLIR E96 thermal camera to photograph up to six body parts per patient: left foot, right foot, left hand, right hand, tongue, and face. The camera saves images as FLIR0001.jpeg, FLIR0002.jpeg, etc. and embeds an EXIF timestamp (date + time) in every file. There is no in-camera way to associate images with patients.
+
+This web application solves that by recording a time bracket per patient session. The doctor clicks Start before photographing a patient and Stop when done. The system records the exact UTC timestamps of both events and stores the patient record in a database. A Python post-processing script then matches FLIR image files — by their EXIF DateTimeOriginal — to the correct patient.
+
+The website is served from a machine on the clinic network. Doctors access it from any mobile phone or laptop browser without installing anything and without logging in.
+
+2. Tech stack
+Layer
+Technology
+Reason
+Web framework
+FastAPI (Python 3.11)
+Minimal boilerplate, auto-generates OpenAPI docs, serves static files natively
+ASGI server
+Uvicorn
+Single command to run; works on Windows, macOS, Linux
+Database
+SQLite 3
+Zero configuration, single file, queried directly in Python, no separate DB process needed
+ORM / queries
+Raw sqlite3 (stdlib)
+No extra dependencies; queries are simple enough that an ORM adds no value
+Frontend
+Vanilla HTML + CSS + JS
+Single index.html file; no build step; works on any browser
+CSV export
+Python csv module (stdlib)
+Generates CSV server-side and streams it as a download response
+
+3. File structure
+The agent must create exactly the following files. No other files are required.
+
+flir-logger/
+├── main.py               # FastAPI app, all routes, DB init
+├── requirements.txt      # fastapi, uvicorn
+├── flir_logger.db        # SQLite file — created automatically on first run
+└── static/
+    └── index.html        # Entire frontend: HTML + CSS + JS in one file
+
+The static/ folder is mounted by FastAPI to serve index.html. The SQLite database file is created in the project root on first startup if it does not exist.
+
+4. Database schema
+4.1 Table: patients
+CREATE TABLE IF NOT EXISTS patients (
+    id               INTEGER PRIMARY KEY AUTOINCREMENT,
+    name             TEXT    NOT NULL,
+    diabetic         INTEGER NOT NULL,   -- 0 = Non-diabetic, 1 = Diabetic
+    glucose          REAL,               -- mg/dL, nullable
+    hba1c            REAL,               -- %, nullable
+    session_start    TEXT    NOT NULL,   -- ISO 8601 UTC e.g. 2026-05-06T08:30:00.000Z
+    session_stop     TEXT    NOT NULL,   -- ISO 8601 UTC
+    duration_seconds INTEGER NOT NULL,   -- floor((stop - start) / 1000)
+    created_at       TEXT    DEFAULT (strftime(&apos;%Y-%m-%dT%H:%M:%fZ&apos;,&apos;now&apos;))
+);
+
+Notes on schema decisions:
+diabetic is stored as INTEGER 0 or 1, not TEXT. The frontend sends 0 or 1. The CSV export writes 0 or 1.
+glucose and hba1c are REAL and nullable. If the doctor leaves them blank the API receives null and stores NULL.
+session_start and session_stop are TEXT storing ISO 8601 UTC strings. SQLite has no native datetime type; TEXT ISO strings sort and compare correctly.
+duration_seconds is stored (not just derived) so the CSV export does not need to recompute it.
+created_at is the server-side insertion time, distinct from session_start which is the client-side browser timestamp.
+
+5. API specification
+All routes are defined in main.py. The base URL is http://&lt;host&gt;:8000. The frontend calls these routes using the fetch API.
+
+5.1  POST /api/patients  — Create record
+Request body (JSON):
+{
+  &quot;name&quot;:           &quot;string (required, non-empty)&quot;,
+  &quot;diabetic&quot;:       0 or 1  (required integer),
+  &quot;glucose&quot;:        number or null,
+  &quot;hba1c&quot;:          number or null,
+  &quot;session_start&quot;:  &quot;ISO 8601 UTC string (required)&quot;,
+  &quot;session_stop&quot;:   &quot;ISO 8601 UTC string (required)&quot;,
+  &quot;duration_seconds&quot;: integer (required)
+}
+
+Validation (return HTTP 422 with detail message if any fail):
+name: must be non-empty string after strip().
+diabetic: must be exactly 0 or 1.
+glucose: if present, must be a positive number.
+hba1c: if present, must be a positive number.
+session_start and session_stop: must be parseable ISO 8601 strings.
+session_stop must be after session_start.
+
+Success response (HTTP 201):
+{ &quot;id&quot;: &lt;new record id&gt;, &quot;message&quot;: &quot;Record saved&quot; }
+
+5.2  GET /api/patients  — List all records
+Returns all records ordered by id ascending.
+Success response (HTTP 200):
+{ &quot;records&quot;: [ { ...record fields... }, ... ], &quot;total&quot;: &lt;count&gt; }
+
+Each record object contains all columns: id, name, diabetic, glucose, hba1c, session_start, session_stop, duration_seconds, created_at.
+
+5.3  DELETE /api/patients/{id}  — Delete a record
+Path parameter: id (integer).
+If no record with that id exists, return HTTP 404.
+Success response (HTTP 200):
+{ &quot;message&quot;: &quot;Record deleted&quot; }
+
+5.4  GET /api/export/csv  — Download CSV
+Streams a CSV file download. No query parameters.
+Response headers:
+Content-Type: text/csv
+Content-Disposition: attachment; filename=&quot;flir_patients.csv&quot;
+
+If no records exist, return an empty CSV (header row only, HTTP 200).
+
+5.5  GET /  — Serve frontend
+FastAPI mounts the static/ directory. A catch-all route at / serves static/index.html.
+
+6. CSV export specification
+The CSV is generated server-side in the /api/export/csv route using Python&apos;s csv.writer. Column order is fixed as follows:
+
+#
+Column header
+Source
+Format / notes
+1
+Record_Number
+Row index (1-based)
+Integer
+2
+Patient_Name
+patients.name
+Plain text
+3
+Diabetic
+patients.diabetic
+0 or 1
+4
+Glucose_mgdL
+patients.glucose
+Decimal or empty string if NULL
+5
+HbA1c_pct
+patients.hba1c
+Decimal or empty string if NULL
+6
+Session_Start_UTC
+patients.session_start
+ISO 8601 UTC string as stored
+7
+Session_Stop_UTC
+patients.session_stop
+ISO 8601 UTC string as stored
+8
+Duration_Seconds
+patients.duration_seconds
+Integer
+9
+Created_At
+patients.created_at
+ISO 8601 UTC server time
+
+NULL glucose or hba1c values must be written as empty strings in the CSV, not as &apos;None&apos; or &apos;null&apos;.
+All values must be written with csv.writer&apos;s default quoting (QUOTE_MINIMAL). The Python script consuming this CSV should parse Session_Start_UTC and Session_Stop_UTC as UTC datetimes and apply a ±5 second tolerance when matching against FLIR EXIF timestamps.
+
+7. Frontend specification  (static/index.html)
+The entire frontend is one self-contained HTML file with &lt;style&gt; in &lt;head&gt; and &lt;script&gt; at the bottom of &lt;body&gt;. It communicates with the backend via fetch() calls to the API endpoints above.
+
+7.1 Page sections
+Section
+id
+Purpose
+Page header
+#page-header
+App title. Static.
+Patient form
+#patient-form
+Four input fields for the current patient.
+Session controls
+#session-controls
+Start / Stop / Cancel buttons and live elapsed timer.
+Records table
+#records-table
+All saved records fetched from the API, plus Export CSV button.
+
+7.2 Patient form fields
+Label
+Element
+id
+Required
+Notes
+Patient name
+input[type=text]
+field-name
+Yes
+
+Diabetic
+input[type=checkbox]
+field-diabetic
+No
+Checked = 1 (Diabetic), Unchecked = 0 (Non-diabetic). Default: unchecked.
+Glucose (mg/dL)
+input[type=number]
+field-glucose
+No
+step=0.1, min=0
+HbA1c (%)
+input[type=number]
+field-hba1c
+No
+step=0.1, min=0
+
+Checkbox styling: the Diabetic checkbox must be rendered as a large, clearly visible tick-box. Use a custom CSS checkbox: hide the native input, overlay a styled square (20x20px, border 2px solid --border, border-radius 4px). When checked, fill the square with --accent colour and show a white SVG checkmark inside. The label &apos;Diabetic&apos; sits to the right of the box. The entire label+box unit must be clickable.
+
+Layout: Patient name on row 1 (full width). Diabetic checkbox on row 2 (left column), visually left-aligned with a top-padding of 8px to align with adjacent fields. Glucose and HbA1c on row 3 (two columns). CSS grid, two equal columns, 12px gap.
+
+7.3 Session controls — two states
+Idle state (default)
+Show btn-start (green). Hide btn-stop, btn-cancel, timer-display.
+Clicking btn-start: run validateForm(). On pass: record sessionStart = new Date().toISOString(), transition to active state. The Diabetic checkbox does not block start — unchecked is a valid value (Non-diabetic = 0).
+
+Active state
+Show btn-stop (red) and btn-cancel (grey). Hide btn-start. Show timer-display.
+Disable all four form fields.
+Start setInterval every 1000ms to update timer-display (HH:MM:SS format).
+Add CSS class &apos;session-active&apos; to #session-controls (red glow border).
+Clicking btn-stop: record sessionStop = new Date().toISOString(), compute duration_seconds, POST to /api/patients, on success call loadRecords() and resetForm(), transition to idle.
+Clicking btn-cancel: confirm(&apos;Cancel this session? No record will be saved.&apos;). If confirmed: clear interval, re-enable fields, transition to idle. No API call.
+
+7.4 Records table
+On page load and after every save or delete, call loadRecords() which fetches GET /api/patients and re-renders the table.
+Show empty-state paragraph when records.length === 0.
+
+Table columns: #, Name, Diabetic (badge: &apos;✓ Diabetic&apos; red bg when value=1, &apos;— Non-diabetic&apos; green bg when value=0), Glucose, HbA1c, Session Start (UTC), Session Stop (UTC), Duration, Delete button.
+Delete button calls DELETE /api/patients/{id} then loadRecords().
+Export CSV button calls window.location.href = &apos;/api/export/csv&apos; to trigger the download.
+resetForm() must set field-diabetic.checked = false (uncheck the box) in addition to clearing text/number fields.
+
+7.5 API communication rules
+All fetch calls use async/await.
+POST /api/patients body: JSON.stringify({ name, diabetic: document.getElementById(&apos;field-diabetic&apos;).checked ? 1 : 0, glucose: field-glucose.value ? parseFloat(field-glucose.value) : null, hba1c: field-hba1c.value ? parseFloat(field-hba1c.value) : null, session_start: sessionStart, session_stop: sessionStop, duration_seconds: durationSeconds }).
+On any fetch error or non-2xx response: show toast with the error detail from the response body.
+The diabetic field value must be sent as integer 0 or 1, not as string.
+
+8. main.py implementation guide
+The agent must implement main.py with the following structure:
+
+8.1 Imports and app setup
+from fastapi import FastAPI, HTTPException
+from fastapi.staticfiles import StaticFiles
+from fastapi.responses import StreamingResponse, FileResponse
+from pydantic import BaseModel, field_validator
+import sqlite3, csv, io, os
+from contextlib import contextmanager
+
+app = FastAPI(title=&apos;FLIR Patient Logger&apos;)
+DB_PATH = &apos;flir_logger.db&apos;
+
+8.2 Database initialisation
+Call init_db() at module level (not inside a route). init_db() must:
+Open a connection to DB_PATH.
+Execute the CREATE TABLE IF NOT EXISTS statement from section 4.1.
+Commit and close.
+
+8.3 DB connection context manager
+@contextmanager
+def get_db():
+    conn = sqlite3.connect(DB_PATH)
+    conn.row_factory = sqlite3.Row
+    try:
+        yield conn
+    finally:
+        conn.close()
+
+8.4 Pydantic model for POST body
+class PatientIn(BaseModel):
+    name: str
+    diabetic: int          # must be 0 or 1
+    glucose: float | None = None
+    hba1c: float | None = None
+    session_start: str
+    session_stop: str
+    duration_seconds: int
+
+    @field_validator(&apos;diabetic&apos;)
+    def check_diabetic(cls, v):
+        if v not in (0, 1):
+            raise ValueError(&apos;diabetic must be 0 or 1&apos;)
+        return v
+
+    @field_validator(&apos;name&apos;)
+    def check_name(cls, v):
+        if not v.strip():
+            raise ValueError(&apos;name cannot be empty&apos;)
+        return v.strip()
+
+8.5 CSV export route (important detail)
+Use StreamingResponse with an io.StringIO buffer:
+@app.get(&apos;/api/export/csv&apos;)
+def export_csv():
+    with get_db() as conn:
+        rows = conn.execute(&apos;SELECT * FROM patients ORDER BY id&apos;).fetchall()
+    buf = io.StringIO()
+    writer = csv.writer(buf)
+    writer.writerow([&apos;Record_Number&apos;,&apos;Patient_Name&apos;,&apos;Diabetic&apos;,
+                     &apos;Glucose_mgdL&apos;,&apos;HbA1c_pct&apos;,&apos;Session_Start_UTC&apos;,
+                     &apos;Session_Stop_UTC&apos;,&apos;Duration_Seconds&apos;,&apos;Created_At&apos;])
+    for i, row in enumerate(rows, 1):
+        writer.writerow([
+            i, row[&apos;name&apos;], row[&apos;diabetic&apos;],
+            row[&apos;glucose&apos;] if row[&apos;glucose&apos;] is not None else &apos;&apos;,
+            row[&apos;hba1c&apos;]   if row[&apos;hba1c&apos;]   is not None else &apos;&apos;,
+            row[&apos;session_start&apos;], row[&apos;session_stop&apos;],
+            row[&apos;duration_seconds&apos;], row[&apos;created_at&apos;]
+        ])
+    buf.seek(0)
+    return StreamingResponse(
+        iter([buf.getvalue()]),
+        media_type=&apos;text/csv&apos;,
+        headers={&apos;Content-Disposition&apos;: &apos;attachment; filename=flir_patients.csv&apos;}
+    )
+
+8.6 Static files and root route
+app.mount(&apos;/static&apos;, StaticFiles(directory=&apos;static&apos;), name=&apos;static&apos;)
+
+@app.get(&apos;/&apos;)
+def root():
+    return FileResponse(&apos;static/index.html&apos;)
+
+8.7 Running the server
+At the bottom of main.py:
+if __name__ == &apos;__main__&apos;:
+    import uvicorn
+    uvicorn.run(&apos;main:app&apos;, host=&apos;0.0.0.0&apos;, port=8000, reload=True)
+
+host=&apos;0.0.0.0&apos; is required so the server is reachable from other devices on the network (mobile, laptop). Doctors open http://&lt;server-ip&gt;:8000 in any browser.
+
+9. requirements.txt
+fastapi&gt;=0.110.0
+uvicorn[standard]&gt;=0.29.0
+No other packages. sqlite3 and csv are Python stdlib. The frontend has zero npm dependencies.
+
+10. Visual design specification
+The UI must look clean and clinical — suited for a healthcare environment. No decorative elements.
+
+10.1 Colour palette
+Variable
+Hex
+Usage
+--bg
+#F0F4F8
+Page background
+--card
+#FFFFFF
+Section card background
+--border
+#D1D9E0
+Card and input borders
+--text
+#1E293B
+Primary body text
+--muted
+#64748B
+Labels, secondary text
+--accent
+#2563EB
+Focus rings, links
+--start
+#16A34A
+Start Session button
+--stop
+#DC2626
+Stop Session button
+--cancel
+#6B7280
+Cancel button
+--badge-d-bg
+#FEE2E2
+Diabetic badge background
+--badge-d-fg
+#991B1B
+Diabetic badge text
+--badge-n-bg
+#DCFCE7
+Non-diabetic badge background
+--badge-n-fg
+#166534
+Non-diabetic badge text
+
+10.2 Layout
+Page background: --bg. Font: system-ui sans-serif. Base size: 15px.
+Content column: max-width 740px, centered, padding 24px 16px.
+Each section is a card: background --card, border 1px solid --border, border-radius 10px, padding 20px 24px, margin-bottom 16px, box-shadow 0 1px 3px rgba(0,0,0,0.06).
+Form grid: two equal columns, gap 12px.
+Inputs: full width, height 38px, padding 8px 12px, border 1px solid --border, border-radius 6px, font-size 14px. Focus: border-color --accent, outline: 3px solid rgba(37,99,235,0.15).
+Primary action buttons: padding 12px 28px, font-size 15px, font-weight 600, border: none, border-radius 8px, color: white, cursor: pointer, min-width 150px.
+
+10.3 Active session state
+When session is active, #session-controls gets class &apos;session-active&apos;.
+.session-active { border-color: #DC2626; box-shadow: 0 0 0 3px rgba(220,38,38,0.15); }
+Timer: display block, margin 16px auto 0, font-size 28px, font-family monospace, font-weight 700, color: --stop.
+
+10.4 Toast
+Fixed bottom-right, background #1E293B, white text, padding 10px 18px, border-radius 8px, font-size 13px.
+Opacity 0 default, transitions to opacity 1 when class &apos;visible&apos; is added. Removed after 2500ms.
+
+11. Acceptance criteria
+ID
+Criterion
+AC-01
+Running `python main.py` starts the server. No errors on startup. DB file is created automatically.
+AC-02
+Navigating to http://localhost:8000 on any browser loads the UI correctly.
+AC-03
+Clicking Start without name shows toast; session does not start.
+AC-04
+Diabetic checkbox is unchecked by default. Checking and unchecking it works without affecting the ability to start a session.
+AC-05
+After valid Start, form fields are disabled and the timer counts up each second.
+AC-06
+Session controls card shows a red glow border while session is active.
+AC-07
+Clicking Stop sends POST /api/patients with correct JSON and saves to DB.
+AC-08
+Diabetic value in the DB is 0 or 1 (integer), not a string.
+AC-09
+NULL glucose/hba1c are stored as SQL NULL, not as 0 or empty string.
+AC-10
+Records table reloads from the API after every save or delete.
+AC-11
+Clicking Delete calls DELETE /api/patients/{id} and the row disappears.
+AC-12
+GET /api/export/csv returns a valid CSV file download with 9 columns in correct order.
+AC-13
+Diabetic column in CSV is 0 or 1. NULL glucose/hba1c are empty strings in CSV.
+AC-14
+Session_Start_UTC and Session_Stop_UTC in CSV are valid ISO 8601 UTC strings.
+AC-15
+Server is accessible from another device on the same network via http://&lt;ip&gt;:8000.
+AC-16
+FastAPI auto-docs are accessible at http://localhost:8000/docs.
+
+12. Python image-mapping script notes (out of scope)
+For reference: the post-processing Python script will:
+Read flir_patients.csv exported from this app.
+For each FLIR*.jpeg in the image folder, read the EXIF DateTimeOriginal tag using the exifread or piexif library and convert to UTC datetime.
+For each image, find the patient record where Session_Start_UTC - 5s &lt;= image_time &lt;= Session_Stop_UTC + 5s.
+The ±5s tolerance accounts for clock drift between the FLIR E96 camera and the server machine.
+If an image matches no bracket or multiple brackets, write it to an unmatched_images.csv for manual review.
+Output: matched_images.csv with columns: Filename, Patient_Name, Diabetic, Glucose_mgdL, HbA1c_pct.
