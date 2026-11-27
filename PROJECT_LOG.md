@@ -517,7 +517,7 @@ After the user freed memory: resumed the CV (3 missing folds), trained the final
 3. Optional: reshoot own feet photos per protocol (one foot per photo, sole to camera, clothing clear).
 
 ## 14. 2026-11-27 · Project pushed to GitHub
-- Private repo `AnshumSingla/Capstone`, branch **`full-project`** (commit 358fefe). `main` is unchanged.
+- Private repo `AnshumSingla/Capstone`. Pushed on branch `full-project`, then fast-forwarded into **`main`** at the user's request (no PR).
 - **Repo root moved:** `.git` moved from `data collection/` up to the project folder. Old files show as renames into `data collection/`; history is kept.
 - Root `.gitignore` excludes:
   - venvs, node_modules, caches, `.claude/`
