@@ -1,0 +1,213 @@
+{
+  "args": {
+    "folds": 5,
+    "repeats": 2,
+    "epochs_real": 25,
+    "epochs_syn": 10,
+    "batch": 16,
+    "lr": 0.0003,
+    "workers": 0,
+    "arms": "real+syn",
+    "backbone": "mobilenet_v3_small",
+    "syn_csv": "../dataset_builder/data/ablation/full_n2000/patients.csv",
+    "n_syn": 500,
+    "adv_age": 0.0,
+    "dataset": "D:\\VS\\Capstone\\dataset_builder\\data\\unified",
+    "out": "checkpoints_research/amount_500"
+  },
+  "n_pool": 67,
+  "n_pool_controls": 18,
+  "n_calib": 100,
+  "n_synthetic": 500,
+  "folds": [
+    {
+      "rep": 0,
+      "fold": 0,
+      "arm": "real+syn",
+      "inner_val_feet_auc": 0.9945652173913043,
+      "thresholds": {
+        "feet_only": 0.6261221170425415,
+        "feet+tabular": 0.637614905834198,
+        "tabular_only": 0.4928918480873108
+      },
+      "minutes": 0.3591494003931681
+    },
+    {
+      "rep": 0,
+      "fold": 1,
+      "arm": "real+syn",
+      "inner_val_feet_auc": 0.9510869565217391,
+      "thresholds": {
+        "feet_only": 0.9729129076004028,
+        "feet+tabular": 0.9597453474998474,
+        "tabular_only": 0.2607564330101013
+      },
+      "minutes": 0.34149351517359416
+    },
+    {
+      "rep": 0,
+      "fold": 2,
+      "arm": "real+syn",
+      "inner_val_feet_auc": 0.9782608695652174,
+      "thresholds": {
+        "feet_only": 0.605803906917572,
+        "feet+tabular": 0.86113440990448,
+        "tabular_only": 0.3576178550720215
+      },
+      "minutes": 0.3339337944984436
+    },
+    {
+      "rep": 0,
+      "fold": 3,
+      "arm": "real+syn",
+      "inner_val_feet_auc": 0.9891304347826086,
+      "thresholds": {
+        "feet_only": 0.7909573912620544,
+        "feet+tabular": 0.7685661315917969,
+        "tabular_only": 0.4340931177139282
+      },
+      "minutes": 0.352117649714152
+    },
+    {
+      "rep": 0,
+      "fold": 4,
+      "arm": "real+syn",
+      "inner_val_feet_auc": 1.0,
+      "thresholds": {
+        "feet_only": 0.9737305641174316,
+        "feet+tabular": 0.9738063216209412,
+        "tabular_only": 0.3991720974445343
+      },
+      "minutes": 0.3482263684272766
+    },
+    {
+      "rep": 1,
+      "fold": 0,
+      "arm": "real+syn",
+      "inner_val_feet_auc": 0.9510869565217391,
+      "thresholds": {
+        "feet_only": 0.871333122253418,
+        "feet+tabular": 0.9024739265441895,
+        "tabular_only": 0.44243425130844116
+      },
+      "minutes": 0.3426420529683431
+    },
+    {
+      "rep": 1,
+      "fold": 1,
+      "arm": "real+syn",
+      "inner_val_feet_auc": 1.0,
+      "thresholds": {
+        "feet_only": 0.9928300976753235,
+        "feet+tabular": 0.9925661087036133,
+        "tabular_only": 0.4245445132255554
+      },
+      "minutes": 0.34758252700169884
+    },
+    {
+      "rep": 1,
+      "fold": 2,
+      "arm": "real+syn",
+      "inner_val_feet_auc": 0.9945652173913043,
+      "thresholds": {
+        "feet_only": 0.9923104047775269,
+        "feet+tabular": 0.9902072548866272,
+        "tabular_only": 0.3762300908565521
+      },
+      "minutes": 0.3409766515096029
+    },
+    {
+      "rep": 1,
+      "fold": 3,
+      "arm": "real+syn",
+      "inner_val_feet_auc": 1.0,
+      "thresholds": {
+        "feet_only": 0.9143681526184082,
+        "feet+tabular": 0.9390850067138672,
+        "tabular_only": 0.5240522623062134
+      },
+      "minutes": 0.3558728059132894
+    },
+    {
+      "rep": 1,
+      "fold": 4,
+      "arm": "real+syn",
+      "inner_val_feet_auc": 0.967391304347826,
+      "thresholds": {
+        "feet_only": 0.8003386855125427,
+        "feet+tabular": 0.8334689140319824,
+        "tabular_only": 0.5435266494750977
+      },
+      "minutes": 0.3606540083885193
+    }
+  ],
+  "results": {
+    "real+syn|feet+tabular": {
+      "fold_auc_mean": 0.968888888888889,
+      "fold_auc_sd": 0.03866336724960964,
+      "pooled_auc_per_repeat": [
+        0.8786848072562358,
+        0.8968253968253969
+      ],
+      "at_0_5": {
+        "sens": 0.9897959183673469,
+        "spec": 0.2777777777777778,
+        "acc": 0.7985074626865671
+      },
+      "at_inner_val_threshold": {
+        "sens": 0.8469387755102041,
+        "spec": 0.9444444444444444,
+        "acc": 0.8731343283582089
+      }
+    },
+    "real+syn|feet_only": {
+      "fold_auc_mean": 0.9475,
+      "fold_auc_sd": 0.07954830041405933,
+      "pooled_auc_per_repeat": [
+        0.8151927437641723,
+        0.8526077097505669
+      ],
+      "at_0_5": {
+        "sens": 0.9897959183673469,
+        "spec": 0.19444444444444445,
+        "acc": 0.7761194029850746
+      },
+      "at_inner_val_threshold": {
+        "sens": 0.8571428571428571,
+        "spec": 0.8611111111111112,
+        "acc": 0.8582089552238806
+      }
+    },
+    "real+syn|tabular_only": {
+      "fold_auc_mean": 0.9574999999999999,
+      "fold_auc_sd": 0.08484281035618634,
+      "pooled_auc_per_repeat": [
+        0.9421768707482994,
+        0.9058956916099774
+      ],
+      "at_0_5": {
+        "sens": 0.6530612244897959,
+        "spec": 0.9444444444444444,
+        "acc": 0.7313432835820896
+      },
+      "at_inner_val_threshold": {
+        "sens": 0.8673469387755102,
+        "spec": 0.9444444444444444,
+        "acc": 0.8880597014925373
+      }
+    }
+  },
+  "age_analysis": {
+    "real+syn": {
+      "age_only_auc": 0.9886621315192744,
+      "cnn_auc": 0.8492063492063492,
+      "cnn_age_residual_auc": 0.5430839002267573,
+      "age_plus_cnn_auc_cv": 0.9693877551020408,
+      "age35plus": {
+        "n": 50,
+        "controls": 2,
+        "cnn_auc": 0.875
+      }
+    }
+  }
+}

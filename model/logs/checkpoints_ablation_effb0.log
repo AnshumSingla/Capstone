@@ -1,0 +1,3 @@
+[cv] eval pool 67 (18 controls), calib 100, synthetic 1000, device cuda
+  rep 0 fold 0 real+syn  feet AUC 1.000  inner-val 1.000  thr 0.76  5.1 min
+  rep 0 fold 1 real+syn  feet AUC 0.750  inner-val 0.967  thr 0.90  3.9 min

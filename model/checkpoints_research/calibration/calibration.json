@@ -1,0 +1,44 @@
+{
+  "feet_only": {
+    "raw output": {
+      "brier": 0.1382,
+      "ece": 0.1567,
+      "auc_pooled": 0.949,
+      "mean_pred": 0.887
+    },
+    "threshold-shifted (predict.py)": {
+      "brier": 0.0853,
+      "ece": 0.0314,
+      "auc_pooled": 0.936,
+      "mean_pred": 0.704
+    },
+    "Platt, fitted per fold": {
+      "brier": 0.0852,
+      "ece": 0.0406,
+      "auc_pooled": 0.94,
+      "mean_pred": 0.772
+    },
+    "prevalence": 0.731
+  },
+  "feet+tabular": {
+    "raw output": {
+      "brier": 0.0744,
+      "ece": 0.0954,
+      "auc_pooled": 0.982,
+      "mean_pred": 0.824
+    },
+    "threshold-shifted (predict.py)": {
+      "brier": 0.0639,
+      "ece": 0.0399,
+      "auc_pooled": 0.967,
+      "mean_pred": 0.691
+    },
+    "Platt, fitted per fold": {
+      "brier": 0.0593,
+      "ece": 0.0256,
+      "auc_pooled": 0.975,
+      "mean_pred": 0.756
+    },
+    "prevalence": 0.731
+  }
+}

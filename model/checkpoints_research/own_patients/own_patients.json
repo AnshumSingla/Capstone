@@ -1,0 +1,82 @@
+[
+  {
+    "subject_id": "OWN0001",
+    "diabetic": 0,
+    "feet": 0.749,
+    "hands": 0.464,
+    "face": 0.645,
+    "tongue": 0.782,
+    "hands+face+tongue": 0.665,
+    "all four": 0.983,
+    "attention_all": {
+      "feet": 0.66,
+      "hands": 0.06,
+      "face": 0.21,
+      "tongue": 0.08
+    }
+  },
+  {
+    "subject_id": "OWN0002",
+    "diabetic": 1,
+    "feet": 0.196,
+    "hands": 0.506,
+    "face": 0.23,
+    "tongue": 0.97,
+    "hands+face+tongue": 0.89,
+    "all four": 0.922,
+    "attention_all": {
+      "feet": 0.35,
+      "hands": 0.08,
+      "face": 0.16,
+      "tongue": 0.41
+    }
+  },
+  {
+    "subject_id": "OWN0003",
+    "diabetic": 0,
+    "feet": 0.09,
+    "hands": 0.65,
+    "face": 0.509,
+    "tongue": 0.817,
+    "hands+face+tongue": 0.656,
+    "all four": 0.793,
+    "attention_all": {
+      "feet": 0.44,
+      "hands": 0.15,
+      "face": 0.26,
+      "tongue": 0.15
+    }
+  },
+  {
+    "subject_id": "OWN0004",
+    "diabetic": 0,
+    "feet": 0.129,
+    "hands": 0.323,
+    "face": 0.311,
+    "tongue": 0.772,
+    "hands+face+tongue": 0.448,
+    "all four": 0.796,
+    "attention_all": {
+      "feet": 0.54,
+      "hands": 0.14,
+      "face": 0.2,
+      "tongue": 0.12
+    }
+  },
+  {
+    "subject_id": "OWN0005",
+    "diabetic": 0,
+    "feet": 0.016,
+    "hands": 0.284,
+    "face": 0.918,
+    "tongue": 0.839,
+    "hands+face+tongue": 0.856,
+    "all four": 0.806,
+    "attention_all": {
+      "feet": 0.28,
+      "hands": 0.08,
+      "face": 0.32,
+      "tongue": 0.33
+    }
+  }
+]

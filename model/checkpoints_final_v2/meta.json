@@ -1,0 +1,56 @@
+{
+  "args": {
+    "epochs_real": 25,
+    "epochs_syn": 10,
+    "batch": 16,
+    "lr": 0.0003,
+    "workers": 0,
+    "seed": 42,
+    "backbone": "mobilenet_v3_small",
+    "v2": true,
+    "cv_report": "checkpoints_cv_multisite_v2/cv_report.json",
+    "dataset": "D:\\VS\\Capstone\\dataset_builder\\data\\unified",
+    "out": "checkpoints_final_v2"
+  },
+  "backbone": "mobilenet_v3_small",
+  "sites": [
+    "foot1",
+    "foot2",
+    "hands",
+    "face",
+    "tongue"
+  ],
+  "thresholds": {
+    "one_foot": 0.9619762301445007,
+    "two_feet": 0.983747661113739,
+    "two_feet+tabular": 0.9450188279151917,
+    "tabular_only": 0.26406654715538025
+  },
+  "inner_val_feet_auc": 0.8311111111111111,
+  "expected_performance_cv": {
+    "one_foot": {
+      "auc": 0.87,
+      "auc_sd": 0.136,
+      "sens": 0.82,
+      "spec": 0.67
+    },
+    "tabular_only": {
+      "auc": 0.973,
+      "auc_sd": 0.049,
+      "sens": 0.85,
+      "spec": 0.97
+    },
+    "two_feet": {
+      "auc": 0.902,
+      "auc_sd": 0.09,
+      "sens": 0.84,
+      "spec": 0.64
+    },
+    "two_feet+tabular": {
+      "auc": 0.96,
+      "auc_sd": 0.063,
+      "sens": 0.89,
+      "spec": 0.86
+    }
+  }
+}

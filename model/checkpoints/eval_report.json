@@ -1,0 +1,16 @@
+{
+  "accuracy": 0.9,
+  "auc_roc": 0.9718360253526886,
+  "f1_score": 0.9054054054054054,
+  "sensitivity": 0.9178082191780822,
+  "specificity": 0.8805970149253731,
+  "confusion_matrix": {
+    "TN": 118,
+    "FP": 16,
+    "FN": 12,
+    "TP": 134
+  },
+  "threshold": 0.5,
+  "test_size": 280,
+  "checkpoint": "d:\\VS\\Capstone\\model\\checkpoints\\best.pth"
+}

@@ -1,0 +1,104 @@
+# Every parameter the synthetic generator uses, with its source.
+# evidence: reported = number taken from the cited paper
+#           qualitative = paper reports the direction (and significance), magnitude here is our assumption
+#           assumed = engineering choice, no clinical source; change freely
+# Temperatures in deg C. "per_hba1c" slopes are per 1 percentage point of HbA1c above 5.7%.
+
+generator_version: "0.2.0"  # 0.2: feet pattern/asymmetry from feet_calibration.yaml when present
+
+image:
+  height: 240
+  width: 320
+  netd_c: {value: 0.05, evidence: reported, source: "FLIR E96 datasheet NETD <40 mK; 0.05 used as upper bound"}
+  blur_sigma_px: {value: 1.0, evidence: assumed}
+
+severity:
+  # severity = clip((HbA1c - 5.7) / scale, 0, max); 0 for non-diabetics.
+  hba1c_ref: 5.7
+  scale: 3.0
+  max: 1.5
+  evidence: assumed
+
+subject:
+  # Shared per-person offset applied to all sites (individual thermoregulation).
+  shared_offset_sd: {value: 0.4, evidence: assumed}
+  # Extremity cooling with BMI (deg C per BMI unit above 25), distal sites only.
+  bmi_slope_distal: {value: -0.05, evidence: qualitative,
+                     source: "Sivanandam et al. / PMC5560411, thermoregulation of healthy, overweight-obese and diabetic plantar thermograms"}
+
+ambient:
+  # Skin temperature change per deg C of room temperature, relative to 25 C.
+  ref_c: 25.0
+  slope:
+    feet: {value: 0.35, evidence: assumed}
+    hands: {value: 0.30, evidence: assumed}
+    face: {value: 0.12, evidence: reported, source: "PhysioNet D3 FLIR set: OLS canthiMax1 ~ T_atm, slope 0.116 (n=1003), fit 19 Nov 2026"}
+    tongue: {value: 0.05, evidence: assumed}
+
+sites:
+  feet:
+    mean: {value: 28.9, sd: 2.8, evidence: reported,
+           source: "JMIR Diabetes 2025;10:e65209 - control plantar mean 28.9 (SD 2.8); diabetes 29.0 (SD 3.0)"}
+    diabetic_mean_delta: {value: 0.1, evidence: reported, source: "JMIR Diabetes 2025;10:e65209"}
+    asymmetry_control: {mean: 0.47, sd: 0.43, evidence: reported, source: "JMIR Diabetes 2025;10:e65209"}
+    asymmetry_diabetic: {mean: 1.78, sd: 1.58, evidence: reported, source: "JMIR Diabetes 2025;10:e65209"}
+    butterfly_amp_control: {value: 1.5, evidence: qualitative,
+                            source: "Hernandez-Contreras et al. IEEE Access 2019 (P1): controls show a 'butterfly' pattern (warm medial arch); diabetics show varied patterns"}
+    butterfly_loss_per_severity: {value: 0.6, evidence: qualitative, source: "P1"}
+    toe_cooling: {value: 1.5, evidence: assumed}
+    hotspot_prob_per_severity: {value: 0.5, evidence: qualitative,
+                                source: "Patients with DM and prior ulcers: higher metatarsal-head and heel temperatures (PMC search result, see dataset_registry_v2.md)"}
+    hotspot_amp: {value: 1.8, sd: 0.6, evidence: assumed}
+    texture_amp: {value: 0.5, evidence: assumed}
+    # Reference only (NOT used by the generator, so testing on D1 stays non-circular):
+    # D1 Plantar Thermogram DB spreadsheet, 167 subjects, parsed 19 Nov 2026.
+    d1_reference: {evidence: reported, source: "D1 metadata.xlsx",
+                   control: {n: 45, age: 27.8, mean_c: 26.70, mean_sd: 1.61, asym_c: 0.32, asym_sd: 0.21},
+                   diabetic: {n: 122, age: 56.0, mean_c: 29.73, mean_sd: 2.87, asym_c: 0.71, asym_sd: 0.77},
+                   note: "controls ~28 y younger than diabetics; mean difference is confounded by age"}
+  hands:
+    mean: {value: 32.0, sd: 1.8, evidence: assumed, note: "palmar skin at ~25 C room; check against own FLIR images"}
+    diabetic_mean_delta: {value: -0.6, evidence: qualitative,
+                          source: "Frontiers Med 2026 (10.3389/fmed.2026.1888280) review table: diabetics significantly cooler palmar surfaces"}
+    per_hba1c: {value: -0.15, evidence: qualitative, source: "same; weak negative correlation with HbA1c"}
+    distal_gradient_control: {value: 1.0, evidence: qualitative,
+                              source: "P13 med-alphabet 1703 (hand gradient vs glucose metabolism); Mexican children with DM: significant distal-to-proximal upper-limb and palm gradient difference vs healthy (Determination of distal temperature using IR thermography, 2023)"}
+    distal_gradient_per_severity: {value: 1.2, evidence: qualitative, source: "same; magnitude assumed"}
+    texture_amp: {value: 0.3, evidence: assumed}
+  face:
+    canthus: {value: 35.7, sd: 0.55, evidence: reported,
+              source: "PhysioNet D3 FLIR set canthiMax1: mean 35.72, SD 0.56, n=1003 (mostly <30 y, healthy)"}
+    canthus_diabetic_delta: {value: -0.3, evidence: qualitative,
+                             source: "PMC13500280 / Frontiers Med 2026: lower medial-canthus temperature in diabetics"}
+    canthus_per_hba1c: {value: -0.03, evidence: qualitative, source: "PMC13500280: weak negative correlation with HbA1c"}
+    forehead_offset: {value: -1.3, evidence: reported, source: "PhysioNet D3: forehead centre T_FHCC1 mean 34.44 vs canthus 35.72"}
+    nose_offset: {value: -3.0, sd: 1.0, evidence: assumed}
+    cheek_offset: {value: -1.8, evidence: assumed}
+    texture_amp: {value: 0.15, evidence: assumed}
+  tongue:
+    mean: {value: 35.0, sd: 0.6, evidence: assumed}
+    # Literature CONFLICTS on direction (checked 19 Nov 2026):
+    #   P6 Wziatek-Kuczmik et al., Sensors 2024 24(8):2447 (PMC11055020), 30 T2DM vs 33 healthy, FLIR T540:
+    #      median dorsum temperature ~0.8 C LOWER in T2DM (10 min after rinse); dT vs HbA1c r = 0.46
+    #   P7 Thirunavukkarasu et al., eCAM 2020 (PMC7201785), 70 vs 70: tongue temperature HIGHER in T2DM; HbA1c r2 = 0.57
+    # Default is "none": tongue images are generated but carry no diabetes signal, so the model
+    # learns nothing we cannot defend. Switch scenario to test either published direction.
+    scenario: none            # none | cooler_P6 | warmer_P7
+    scenarios:
+      none: {diabetic_delta: 0.0, per_hba1c: 0.0}
+      cooler_P6: {diabetic_delta: -0.8, per_hba1c: -0.1, evidence: reported, source: "P6 Sensors 2024 (PMC11055020)"}
+      warmer_P7: {diabetic_delta: 0.4, per_hba1c: 0.1, evidence: qualitative, source: "P7 eCAM 2020 (PMC7201785); magnitude assumed"}
+    centre_edge_gradient: {value: 0.8, evidence: assumed}
+    texture_amp: {value: 0.15, evidence: assumed}
+
+environment:
+  emissivity: {value: 0.98, evidence: reported, source: "human skin emissivity, FLIR default"}
+  humidity_pct: {low: 30, high: 70, evidence: assumed}
+  atmospheric_c: {mean: 25.0, sd: 2.0, low: 20, high: 30, evidence: assumed}
+  distance_m: {low: 0.5, high: 1.5, evidence: assumed}
+
+tabular_fallback:
+  # Used only when NHANES has not been downloaded.
+  evidence: assumed
+  control: {age: [40, 15], bmi: [26, 5], hba1c: [5.4, 0.35], glucose: [97, 9]}
+  diabetic: {age: [58, 12], bmi: [31, 6], hba1c: [7.4, 1.4], glucose: [150, 45]}

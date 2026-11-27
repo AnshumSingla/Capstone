@@ -1,4 +1,21 @@
-flir-mapper/mapped_images
-flir-mapper/unmatched_images.csv
-flir-mapper/node_modules
-flir-mapper/images
+# environments / caches
+**/.venv/
+**/node_modules/
+**/__pycache__/
+*.pyc
+.claude/
+
+# secrets
+**/.env
+
+# datasets: large, licensed (D1 IEEE DataPort, Kaggle DS-001) and/or contain patient photos.
+# Rebuild with dataset_builder/ (see README).
+dataset_builder/data/*
+!dataset_builder/data/own_site_labels.csv
+model/data/
+
+# identifiable patient images (faces)
+model/checkpoints_research/own_patients/own_patients_inputs.png
+
+# local render helper
+figures/architecture/_render.html

@@ -1,0 +1,328 @@
+{
+  "args": {
+    "epochs": 12,
+    "batch": 16,
+    "lr": 0.0003,
+    "seed": 42,
+    "dataset": "D:\\VS\\Capstone\\dataset_builder\\data\\unified",
+    "out": "D:\\VS\\Capstone\\model\\checkpoints_multisite"
+  },
+  "history": [
+    {
+      "epoch": 1,
+      "loss": 1.035873618000432,
+      "val_real_feet_auc": 0.6018518518518519,
+      "holdout_all_sites_auc": 0.7744,
+      "holdout_glucose_mae": 32.187355041503906
+    },
+    {
+      "epoch": 2,
+      "loss": 0.7913236665725708,
+      "val_real_feet_auc": 0.8796296296296295,
+      "holdout_all_sites_auc": 0.9208888888888889,
+      "holdout_glucose_mae": 34.2210693359375
+    },
+    {
+      "epoch": 3,
+      "loss": 0.6633621755399202,
+      "val_real_feet_auc": 0.9537037037037037,
+      "holdout_all_sites_auc": 0.9420444444444445,
+      "holdout_glucose_mae": 35.439483642578125
+    },
+    {
+      "epoch": 4,
+      "loss": 0.6483267667419033,
+      "val_real_feet_auc": 0.9444444444444445,
+      "holdout_all_sites_auc": 0.9701333333333334,
+      "holdout_glucose_mae": 30.133350372314453
+    },
+    {
+      "epoch": 5,
+      "loss": 0.6332977906026338,
+      "val_real_feet_auc": 0.9444444444444445,
+      "holdout_all_sites_auc": 0.9914666666666667,
+      "holdout_glucose_mae": 26.67997169494629
+    },
+    {
+      "epoch": 6,
+      "loss": 0.5809037029115778,
+      "val_real_feet_auc": 0.9814814814814815,
+      "holdout_all_sites_auc": 0.9866666666666667,
+      "holdout_glucose_mae": 25.551025390625
+    },
+    {
+      "epoch": 7,
+      "loss": 0.5561547269319234,
+      "val_real_feet_auc": 0.9583333333333334,
+      "holdout_all_sites_auc": 0.9898666666666668,
+      "holdout_glucose_mae": 26.695419311523438
+    },
+    {
+      "epoch": 8,
+      "loss": 0.5587558787747433,
+      "val_real_feet_auc": 0.9814814814814815,
+      "holdout_all_sites_auc": 0.9811555555555556,
+      "holdout_glucose_mae": 27.120685577392578
+    },
+    {
+      "epoch": 9,
+      "loss": 0.5420936275783338,
+      "val_real_feet_auc": 0.9814814814814815,
+      "holdout_all_sites_auc": 0.9859555555555556,
+      "holdout_glucose_mae": 26.133525848388672
+    },
+    {
+      "epoch": 10,
+      "loss": 0.559436430052707,
+      "val_real_feet_auc": 0.9722222222222222,
+      "holdout_all_sites_auc": 0.9854222222222222,
+      "holdout_glucose_mae": 25.610809326171875
+    },
+    {
+      "epoch": 11,
+      "loss": 0.5432217424794247,
+      "val_real_feet_auc": 0.962962962962963,
+      "holdout_all_sites_auc": 0.984888888888889,
+      "holdout_glucose_mae": 25.06831169128418
+    },
+    {
+      "epoch": 12,
+      "loss": 0.5380756896420529,
+      "val_real_feet_auc": 0.9583333333333334,
+      "holdout_all_sites_auc": 0.9838222222222223,
+      "holdout_glucose_mae": 24.880399703979492
+    }
+  ],
+  "n_fit": 950,
+  "n_holdout": 150,
+  "n_val": 33,
+  "n_test": 34,
+  "real_test": {
+    "feet_only": {
+      "n": 34,
+      "auc": 0.9777777777777779,
+      "acc": 0.7352941176470589,
+      "glucose_mae_mgdl": 36.17526626586914
+    },
+    "tabular_only": {
+      "n": 34,
+      "auc": 0.9866666666666667,
+      "acc": 0.7941176470588235,
+      "glucose_mae_mgdl": 32.569679260253906
+    },
+    "feet+tabular": {
+      "n": 34,
+      "auc": 1.0,
+      "acc": 0.9117647058823529,
+      "glucose_mae_mgdl": 32.2233772277832
+    }
+  },
+  "real_val": {
+    "feet_only": {
+      "n": 33,
+      "auc": 0.9814814814814815,
+      "acc": 0.8181818181818182,
+      "glucose_mae_mgdl": 38.956275939941406
+    },
+    "tabular_only": {
+      "n": 33,
+      "auc": 0.9907407407407407,
+      "acc": 0.7878787878787878,
+      "glucose_mae_mgdl": 29.968379974365234
+    },
+    "feet+tabular": {
+      "n": 33,
+      "auc": 0.9907407407407407,
+      "acc": 0.9393939393939394,
+      "glucose_mae_mgdl": 35.48982238769531
+    }
+  },
+  "synthetic_holdout_by_subset": {
+    "feet": {
+      "n": 150,
+      "auc": 0.986488888888889,
+      "acc": 0.9066666666666666,
+      "glucose_mae_mgdl": 25.951196670532227
+    },
+    "feet +tab": {
+      "n": 150,
+      "auc": 0.9907555555555556,
+      "acc": 0.9066666666666666,
+      "glucose_mae_mgdl": 24.656198501586914
+    },
+    "hands": {
+      "n": 150,
+      "auc": 0.6527999999999999,
+      "acc": 0.6533333333333333,
+      "glucose_mae_mgdl": 31.858625411987305
+    },
+    "hands +tab": {
+      "n": 150,
+      "auc": 0.7811555555555556,
+      "acc": 0.7,
+      "glucose_mae_mgdl": 28.1739501953125
+    },
+    "face": {
+      "n": 150,
+      "auc": 0.5546666666666666,
+      "acc": 0.5,
+      "glucose_mae_mgdl": 33.43195343017578
+    },
+    "face +tab": {
+      "n": 150,
+      "auc": 0.7326222222222222,
+      "acc": 0.7,
+      "glucose_mae_mgdl": 29.631092071533203
+    },
+    "tongue": {
+      "n": 150,
+      "auc": 0.6565333333333333,
+      "acc": 0.62,
+      "glucose_mae_mgdl": 31.715076446533203
+    },
+    "tongue +tab": {
+      "n": 150,
+      "auc": 0.7552000000000001,
+      "acc": 0.66,
+      "glucose_mae_mgdl": 27.979568481445312
+    },
+    "feet+hands": {
+      "n": 150,
+      "auc": 0.9864888888888889,
+      "acc": 0.9066666666666666,
+      "glucose_mae_mgdl": 25.71628189086914
+    },
+    "feet+hands +tab": {
+      "n": 150,
+      "auc": 0.9904,
+      "acc": 0.9066666666666666,
+      "glucose_mae_mgdl": 24.468597412109375
+    },
+    "feet+face": {
+      "n": 150,
+      "auc": 0.9861333333333333,
+      "acc": 0.9066666666666666,
+      "glucose_mae_mgdl": 25.897350311279297
+    },
+    "feet+face +tab": {
+      "n": 150,
+      "auc": 0.9904,
+      "acc": 0.9,
+      "glucose_mae_mgdl": 24.583412170410156
+    },
+    "feet+tongue": {
+      "n": 150,
+      "auc": 0.9868444444444444,
+      "acc": 0.9066666666666666,
+      "glucose_mae_mgdl": 25.85444450378418
+    },
+    "feet+tongue +tab": {
+      "n": 150,
+      "auc": 0.9905777777777778,
+      "acc": 0.9066666666666666,
+      "glucose_mae_mgdl": 24.486480712890625
+    },
+    "hands+face": {
+      "n": 150,
+      "auc": 0.6419555555555554,
+      "acc": 0.5,
+      "glucose_mae_mgdl": 32.5552978515625
+    },
+    "hands+face +tab": {
+      "n": 150,
+      "auc": 0.76,
+      "acc": 0.72,
+      "glucose_mae_mgdl": 28.805892944335938
+    },
+    "hands+tongue": {
+      "n": 150,
+      "auc": 0.7269333333333334,
+      "acc": 0.68,
+      "glucose_mae_mgdl": 31.616561889648438
+    },
+    "hands+tongue +tab": {
+      "n": 150,
+      "auc": 0.7756444444444445,
+      "acc": 0.6866666666666666,
+      "glucose_mae_mgdl": 27.801485061645508
+    },
+    "face+tongue": {
+      "n": 150,
+      "auc": 0.6254222222222222,
+      "acc": 0.5466666666666666,
+      "glucose_mae_mgdl": 32.2862434387207
+    },
+    "face+tongue +tab": {
+      "n": 150,
+      "auc": 0.7523555555555556,
+      "acc": 0.72,
+      "glucose_mae_mgdl": 28.461021423339844
+    },
+    "feet+hands+face": {
+      "n": 150,
+      "auc": 0.9863111111111111,
+      "acc": 0.9066666666666666,
+      "glucose_mae_mgdl": 25.654067993164062
+    },
+    "feet+hands+face +tab": {
+      "n": 150,
+      "auc": 0.9904,
+      "acc": 0.9,
+      "glucose_mae_mgdl": 24.391050338745117
+    },
+    "feet+hands+tongue": {
+      "n": 150,
+      "auc": 0.9868444444444444,
+      "acc": 0.9066666666666666,
+      "glucose_mae_mgdl": 25.63239288330078
+    },
+    "feet+hands+tongue +tab": {
+      "n": 150,
+      "auc": 0.9905777777777778,
+      "acc": 0.9066666666666666,
+      "glucose_mae_mgdl": 24.30891990661621
+    },
+    "feet+face+tongue": {
+      "n": 150,
+      "auc": 0.986488888888889,
+      "acc": 0.9066666666666666,
+      "glucose_mae_mgdl": 25.787353515625
+    },
+    "feet+face+tongue +tab": {
+      "n": 150,
+      "auc": 0.9907555555555555,
+      "acc": 0.9,
+      "glucose_mae_mgdl": 24.41581916809082
+    },
+    "hands+face+tongue": {
+      "n": 150,
+      "auc": 0.6885333333333333,
+      "acc": 0.5666666666666667,
+      "glucose_mae_mgdl": 31.996191024780273
+    },
+    "hands+face+tongue +tab": {
+      "n": 150,
+      "auc": 0.7640888888888888,
+      "acc": 0.7333333333333333,
+      "glucose_mae_mgdl": 28.14599609375
+    },
+    "feet+hands+face+tongue": {
+      "n": 150,
+      "auc": 0.9866666666666667,
+      "acc": 0.9066666666666666,
+      "glucose_mae_mgdl": 25.551025390625
+    },
+    "feet+hands+face+tongue +tab": {
+      "n": 150,
+      "auc": 0.9907555555555555,
+      "acc": 0.9,
+      "glucose_mae_mgdl": 24.231983184814453
+    },
+    "tabular_only": {
+      "n": 150,
+      "auc": 0.7429333333333334,
+      "acc": 0.6733333333333333,
+      "glucose_mae_mgdl": 29.22319793701172
+    }
+  }
+}

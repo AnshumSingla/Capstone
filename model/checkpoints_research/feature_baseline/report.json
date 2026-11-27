@@ -1,0 +1,37 @@
+{
+  "age_only|logreg": {
+    "fold_auc_mean": 0.9908333333333333,
+    "fold_auc_sd": 0.02167734779458519,
+    "age_residual_auc": 0.43083900226757366
+  },
+  "thermal|gboost": {
+    "fold_auc_mean": 0.8472222222222221,
+    "fold_auc_sd": 0.17444798297897313,
+    "age_residual_auc": 0.4478458049886621
+  },
+  "thermal|logreg": {
+    "fold_auc_mean": 0.8724999999999999,
+    "fold_auc_sd": 0.1213383444223651,
+    "age_residual_auc": 0.554421768707483
+  },
+  "thermal+age/bmi/sex|gboost": {
+    "fold_auc_mean": 0.9738888888888889,
+    "fold_auc_sd": 0.05392991946954648,
+    "age_residual_auc": 0.6961451247165533
+  },
+  "thermal+age/bmi/sex|logreg": {
+    "fold_auc_mean": 0.9966666666666667,
+    "fold_auc_sd": 0.01054092553389456,
+    "age_residual_auc": 0.5873015873015873
+  },
+  "thermal+tci|gboost": {
+    "fold_auc_mean": 0.8474999999999999,
+    "fold_auc_sd": 0.175376578950681,
+    "age_residual_auc": 0.4580498866213152
+  },
+  "thermal+tci|logreg": {
+    "fold_auc_mean": 0.8683333333333334,
+    "fold_auc_sd": 0.10407671012873558,
+    "age_residual_auc": 0.5668934240362812
+  }
+}

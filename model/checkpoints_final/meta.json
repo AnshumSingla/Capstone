@@ -1,0 +1,44 @@
+{
+  "args": {
+    "epochs_real": 25,
+    "epochs_syn": 10,
+    "batch": 16,
+    "lr": 0.0003,
+    "workers": 2,
+    "seed": 42,
+    "dataset": "D:\\VS\\Capstone\\dataset_builder\\data\\unified",
+    "out": "D:\\VS\\Capstone\\model\\checkpoints_final"
+  },
+  "sites": [
+    "feet",
+    "hands",
+    "face",
+    "tongue"
+  ],
+  "thresholds": {
+    "feet_only": 0.9881832003593445,
+    "feet+tabular": 0.9833246469497681,
+    "tabular_only": 0.23309333622455597
+  },
+  "inner_val_feet_auc": 0.9333333333333333,
+  "expected_performance_cv": {
+    "feet+tabular": {
+      "auc": 0.986,
+      "auc_sd": 0.025,
+      "sens": 0.95,
+      "spec": 0.89
+    },
+    "feet_only": {
+      "auc": 0.96,
+      "auc_sd": 0.043,
+      "sens": 0.91,
+      "spec": 0.83
+    },
+    "tabular_only": {
+      "auc": 0.984,
+      "auc_sd": 0.042,
+      "sens": 0.82,
+      "spec": 0.94
+    }
+  }
+}

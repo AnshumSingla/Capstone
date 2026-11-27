@@ -1,0 +1,141 @@
+source: D1 Plantar Thermogram DB, train-split subjects only
+subject_ids:
+- CG001
+- CG004
+- CG005
+- CG006
+- CG007
+- CG009
+- CG010
+- CG013
+- CG014
+- CG016
+- CG017
+- CG018
+- CG020
+- CG025
+- CG026
+- CG027
+- CG028
+- CG030
+- CG031
+- CG032
+- CG033
+- CG036
+- CG038
+- CG040
+- CG042
+- CG043
+- CG044
+- DM001
+- DM003
+- DM005
+- DM007
+- DM010
+- DM011
+- DM012
+- DM013
+- DM016
+- DM017
+- DM019
+- DM020
+- DM021
+- DM022
+- DM023
+- DM025
+- DM027
+- DM028
+- DM030
+- DM031
+- DM032
+- DM033
+- DM037
+- DM038
+- DM039
+- DM042
+- DM043
+- DM045
+- DM046
+- DM049
+- DM051
+- DM052
+- DM055
+- DM056
+- DM057
+- DM058
+- DM059
+- DM061
+- DM064
+- DM065
+- DM066
+- DM067
+- DM068
+- DM069
+- DM070
+- DM073
+- DM075
+- DM076
+- DM077
+- DM079
+- DM080
+- DM082
+- DM083
+- DM085
+- DM086
+- DM088
+- DM091
+- DM094
+- DM095
+- DM096
+- DM098
+- DM099
+- DM101
+- DM102
+- DM103
+- DM105
+- DM106
+- DM107
+- DM109
+- DM112
+- DM113
+- DM117
+- DM121
+big_toe_image_side:
+  L:
+    left: 99
+    right: 1
+  R:
+    right: 99
+    left: 1
+control:
+  n_subjects: 27
+  region_offset_mean:
+    toes: -1.731
+    forefoot: -0.206
+    arch_medial: 1.905
+    arch_lateral: 0.469
+    heel: -0.306
+  region_offset_sd:
+    toes: 0.831
+    forefoot: 0.341
+    arch_medial: 0.558
+    arch_lateral: 0.391
+    heel: 0.519
+  asym_mean: 0.286
+  asym_sd: 0.229
+diabetic:
+  n_subjects: 73
+  region_offset_mean:
+    toes: 0.023
+    forefoot: 0.298
+    arch_medial: 0.54
+    arch_lateral: -0.152
+    heel: -0.609
+  region_offset_sd:
+    toes: 1.258
+    forefoot: 0.619
+    arch_medial: 0.824
+    arch_lateral: 0.51
+    heel: 0.831
+  asym_mean: 0.719
+  asym_sd: 0.761

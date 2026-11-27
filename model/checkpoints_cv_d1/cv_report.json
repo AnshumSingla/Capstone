@@ -1,0 +1,74 @@
+{
+  "method": "5-fold subject-level CV on D1 temperature maps; MobileNetV3-Small (ImageNet init), full fine-tune; inner subject-level split for checkpoint selection; augmentation in training only",
+  "n_subjects": 167,
+  "n_diabetic": 122,
+  "cnn_auc_mean": 0.9375925925925926,
+  "cnn_auc_sd": 0.06657349456297508,
+  "acc_mean": 0.8320855614973264,
+  "sens_mean": 0.967,
+  "spec_mean": 0.4666666666666666,
+  "cnn_auc_pooled_oof": 0.9256830601092897,
+  "age_only_auc": 0.9649362477231329,
+  "age_plus_cnn_auc": 0.9845173041894353,
+  "cnn_residual_after_age_auc": 0.6468123861566485,
+  "age_ge35_subset": {
+    "n_control": 7,
+    "n_diabetic": 118,
+    "cnn_auc": 0.9346246973365616
+  },
+  "folds": [
+    {
+      "fold": 0,
+      "n_test": 34,
+      "inner_val_auc": 0.9769736842105263,
+      "auc": 0.9955555555555555,
+      "acc": 0.9705882352941176,
+      "sens": 0.96,
+      "spec": 1.0
+    },
+    {
+      "fold": 1,
+      "n_test": 34,
+      "inner_val_auc": 0.9982142857142857,
+      "auc": 0.8266666666666667,
+      "acc": 0.7352941176470589,
+      "sens": 1.0,
+      "spec": 0.0
+    },
+    {
+      "fold": 2,
+      "n_test": 33,
+      "inner_val_auc": 0.9339285714285713,
+      "auc": 0.9351851851851852,
+      "acc": 0.8484848484848485,
+      "sens": 0.9166666666666666,
+      "spec": 0.6666666666666666
+    },
+    {
+      "fold": 3,
+      "n_test": 33,
+      "inner_val_auc": 0.8767857142857142,
+      "auc": 0.9490740740740742,
+      "acc": 0.7575757575757576,
+      "sens": 0.9583333333333334,
+      "spec": 0.2222222222222222
+    },
+    {
+      "fold": 4,
+      "n_test": 33,
+      "inner_val_auc": 0.9767857142857143,
+      "auc": 0.9814814814814814,
+      "acc": 0.8484848484848485,
+      "sens": 1.0,
+      "spec": 0.4444444444444444
+    }
+  ],
+  "args": {
+    "folds": 5,
+    "epochs": 25,
+    "batch": 32,
+    "lr": 0.0003,
+    "seed": 42,
+    "out": "D:\\VS\\Capstone\\model\\checkpoints_cv_d1"
+  }
+}

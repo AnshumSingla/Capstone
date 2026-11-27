@@ -1,0 +1,23 @@
+=== checkpoints_research/main_calib 15:09
+| real+syn | feet_only | 0.956 ± 0.037 | 1.00 / 0.33 | 0.92 / 0.81 |
+skip checkpoints_research/adv_age
+skip checkpoints_research/gen_full
+skip checkpoints_research/gen_no_pattern
+skip checkpoints_research/gen_no_asym
+skip checkpoints_research/gen_none
+skip checkpoints_research/gen_no_mean
+=== checkpoints_research/gen_no_severity 15:29
+| real+syn | feet_only | 0.977 ± 0.035 | 1.00 / 0.11 | 0.94 / 0.86 |
+=== checkpoints_research/amount_250 15:35
+| real+syn | feet_only | 0.976 ± 0.045 | 1.00 / 0.06 | 0.88 / 0.94 |
+=== checkpoints_research/amount_500 15:38
+| real+syn | feet_only | 0.948 ± 0.080 | 0.99 / 0.19 | 0.86 / 0.86 |
+=== checkpoints_research/amount_1000 15:41
+| real+syn | feet_only | 0.958 ± 0.060 | 0.99 / 0.17 | 0.92 / 0.89 |
+=== checkpoints_research/amount_2000 15:47
+| real+syn | feet_only | 0.953 ± 0.073 | 0.96 / 0.36 | 0.94 / 0.72 |
+ALL DONE
+search/nsyn_500 15:16
+| real+syn | feet_only | 0.949 ± 0.107 | 1.00 / 0.17 | 0.91 / 0.92 |
+./run_experiments.sh: line 18: syntax error near unexpected token `feet-only'
+./run_experiments.sh: line 18: `data (feet-only full generator; 0 = real-only arm of entry 8)'

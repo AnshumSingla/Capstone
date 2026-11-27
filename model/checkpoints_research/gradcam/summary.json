@@ -1,0 +1,60 @@
+{
+  "control": {
+    "toes": {
+      "cam_share": 0.146,
+      "area_share": 0.165,
+      "ratio": 0.88
+    },
+    "forefoot": {
+      "cam_share": 0.407,
+      "area_share": 0.252,
+      "ratio": 1.61
+    },
+    "arch_medial": {
+      "cam_share": 0.196,
+      "area_share": 0.167,
+      "ratio": 1.17
+    },
+    "arch_lateral": {
+      "cam_share": 0.204,
+      "area_share": 0.183,
+      "ratio": 1.11
+    },
+    "heel": {
+      "cam_share": 0.047,
+      "area_share": 0.232,
+      "ratio": 0.2
+    }
+  },
+  "diabetic": {
+    "toes": {
+      "cam_share": 0.121,
+      "area_share": 0.161,
+      "ratio": 0.75
+    },
+    "forefoot": {
+      "cam_share": 0.387,
+      "area_share": 0.253,
+      "ratio": 1.53
+    },
+    "arch_medial": {
+      "cam_share": 0.217,
+      "area_share": 0.174,
+      "ratio": 1.25
+    },
+    "arch_lateral": {
+      "cam_share": 0.221,
+      "area_share": 0.182,
+      "ratio": 1.21
+    },
+    "heel": {
+      "cam_share": 0.055,
+      "area_share": 0.23,
+      "ratio": 0.24
+    }
+  },
+  "n": {
+    "control": 9,
+    "diabetic": 25
+  }
+}

@@ -1,0 +1,26 @@
+[cv] eval pool 67 (18 controls), calib 100, synthetic 1000, device cuda
+  rep 0 fold 0 real+syn  feet AUC 1.000  inner-val 0.995  thr 1.00  0.9 min
+  rep 0 fold 1 real+syn  feet AUC 0.825  inner-val 0.957  thr 0.73  0.8 min
+  rep 0 fold 2 real+syn  feet AUC 0.944  inner-val 0.989  thr 1.00  0.8 min
+  rep 0 fold 3 real+syn  feet AUC 1.000  inner-val 0.957  thr 0.93  0.8 min
+  rep 0 fold 4 real+syn  feet AUC 1.000  inner-val 0.989  thr 0.81  0.8 min
+  rep 1 fold 0 real+syn  feet AUC 1.000  inner-val 0.967  thr 0.95  0.8 min
+  rep 1 fold 1 real+syn  feet AUC 1.000  inner-val 1.000  thr 0.98  0.8 min
+  rep 1 fold 2 real+syn  feet AUC 0.944  inner-val 1.000  thr 0.87  0.8 min
+  rep 1 fold 3 real+syn  feet AUC 1.000  inner-val 1.000  thr 1.00  0.8 min
+  rep 1 fold 4 real+syn  feet AUC 0.867  inner-val 0.989  thr 0.97  0.9 min
+# Cross-validated multi-site model on real D1 feet
+
+Eval pool: 67 real subjects (18 controls) never used for generator calibration; 2x5-fold CV. Threshold picked on inner validation (Youden J).
+
+| arm | inputs | AUC (fold mean ± sd) | sens / spec @0.5 | sens / spec @val-thr |
+|---|---|---|---|---|
+| real+syn | feet+tabular | 0.972 ± 0.053 | 0.99 / 0.25 | 0.94 / 0.75 |
+| real+syn | feet_only | 0.958 ± 0.064 | 0.99 / 0.11 | 0.92 / 0.72 |
+| real+syn | tabular_only | 0.962 ± 0.056 | 0.58 / 1.00 | 0.83 / 1.00 |
+
+## Age confound (feet image score, subject-averaged)
+
+| arm | age only | CNN | CNN after removing age | age+CNN | CNN, age≥35 (n, controls) |
+|---|---|---|---|---|---|
+| real+syn | 0.989 | 0.952 | 0.484 | 0.969 | 0.917 (50, 2) |

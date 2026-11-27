@@ -1,0 +1,76 @@
+{
+  "checkpoints_cv_multisite_v2b": {
+    "real+syn|one_foot": {
+      "auc": 0.918,
+      "auc_ci": [
+        0.857,
+        0.97
+      ],
+      "sens_ci": [
+        0.806,
+        0.929
+      ],
+      "spec_ci": [
+        0.722,
+        0.917
+      ],
+      "sens": 0.877,
+      "spec": 0.835,
+      "age_residual_auc": 0.601
+    },
+    "real+syn|tabular_only": {
+      "auc": 0.987,
+      "auc_ci": [
+        0.963,
+        1.0
+      ],
+      "sens_ci": [
+        0.786,
+        0.918
+      ],
+      "spec_ci": [
+        1.0,
+        1.0
+      ],
+      "sens": 0.857,
+      "spec": 1.0,
+      "age_residual_auc": 0.58
+    },
+    "real+syn|two_feet": {
+      "auc": 0.928,
+      "auc_ci": [
+        0.877,
+        0.968
+      ],
+      "sens_ci": [
+        0.847,
+        0.959
+      ],
+      "spec_ci": [
+        0.694,
+        0.917
+      ],
+      "sens": 0.909,
+      "spec": 0.804,
+      "age_residual_auc": 0.568
+    },
+    "real+syn|two_feet+tabular": {
+      "auc": 0.968,
+      "auc_ci": [
+        0.93,
+        0.993
+      ],
+      "sens_ci": [
+        0.908,
+        0.99
+      ],
+      "spec_ci": [
+        0.722,
+        0.917
+      ],
+      "sens": 0.95,
+      "spec": 0.835,
+      "age_residual_auc": 0.694
+    }
+  }
+}

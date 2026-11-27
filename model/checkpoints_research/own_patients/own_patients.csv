@@ -1,0 +1,6 @@
+subject_id,diabetic,feet,hands,face,tongue,hands+face+tongue,all four,attention_all
+OWN0001,0,0.749,0.464,0.645,0.782,0.665,0.983,"{'feet': 0.66, 'hands': 0.06, 'face': 0.21, 'tongue': 0.08}"
+OWN0002,1,0.196,0.506,0.23,0.97,0.89,0.922,"{'feet': 0.35, 'hands': 0.08, 'face': 0.16, 'tongue': 0.41}"
+OWN0003,0,0.09,0.65,0.509,0.817,0.656,0.793,"{'feet': 0.44, 'hands': 0.15, 'face': 0.26, 'tongue': 0.15}"
+OWN0004,0,0.129,0.323,0.311,0.772,0.448,0.796,"{'feet': 0.54, 'hands': 0.14, 'face': 0.2, 'tongue': 0.12}"
+OWN0005,0,0.016,0.284,0.918,0.839,0.856,0.806,"{'feet': 0.28, 'hands': 0.08, 'face': 0.32, 'tongue': 0.33}"
