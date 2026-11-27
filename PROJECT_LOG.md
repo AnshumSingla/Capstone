@@ -515,3 +515,17 @@ After the user freed memory: resumed the CV (3 missing folds), trained the final
 1. Report.
 2. User to confirm own-photo labels.
 3. Optional: reshoot own feet photos per protocol (one foot per photo, sole to camera, clothing clear).
+
+## 14. 2026-11-27 · Project pushed to GitHub
+- Private repo `AnshumSingla/Capstone`, branch **`full-project`** (commit 358fefe). `main` is unchanged.
+- **Repo root moved:** `.git` moved from `data collection/` up to the project folder. Old files show as renames into `data collection/`; history is kept.
+- Root `.gitignore` excludes:
+  - venvs, node_modules, caches, `.claude/`
+  - `**/.env`
+  - `dataset_builder/data/*` except `own_site_labels.csv`
+  - `model/data/`
+  - the own-patient input figure (faces)
+  - `_render.html`
+- **Security:** `.env` (Kaggle API token) was committed before this session and is still in the history of `main`. It is untracked now. **Rotate the token.**
+- `data collection/flir-mapper/flir_patients_local.csv` (patient names) was already tracked and stays tracked (private repo).
+- Size about 51 MB; largest file 6 MB.
