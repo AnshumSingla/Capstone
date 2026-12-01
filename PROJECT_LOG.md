@@ -632,3 +632,7 @@ User restated the original four objectives and asked to finish what was left.
 - The Introduction now states the proposed framework and "five questions".
 - Added the Elsevier "Declaration of generative AI and AI-assisted technologies in the writing process" (Claude, for analysis code and language editing). **Authors must confirm the wording.**
 - 30 pages; zip rebuilt. Pre-edit copy kept in the session scratchpad only.
+
+## 19. 2026-12-01 · Pushed everything to GitHub
+- Commit d02e777 on main: paper/, webapp/, site_features/site_models, CV v2c, updated final v2b checkpoint, figures, LaTeX report template.
+- LaTeX build artifacts (paper/*.aux, .bbl, .blg, .log, .out, .spl) are now in .gitignore. webapp/runs and webapp/certs remain ignored.
