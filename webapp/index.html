@@ -1,0 +1,417 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thermal T2D Screening · Model Showcase</title>
+<style>
+:root{
+  --bg:#f6f7f9; --panel:#fff; --ink:#0f172a; --ink2:#475569; --ink3:#94a3b8; --line:#e2e8f0;
+  --accent:#0f766e; --accent-soft:#ccfbf1; --warn:#b45309; --warn-soft:#fef3c7;
+  --hi:#b91c1c; --hi-soft:#fee2e2; --lo:#15803d; --lo-soft:#dcfce7; --info:#1d4ed8; --info-soft:#dbeafe;
+  --radius:14px; --shadow:0 1px 2px rgba(15,23,42,.05),0 4px 16px rgba(15,23,42,.05);
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0b1120; --panel:#111827; --ink:#e5e7eb; --ink2:#9ca3af; --ink3:#6b7280; --line:#1f2937;
+  --accent:#2dd4bf; --accent-soft:#134e4a; --warn:#fbbf24; --warn-soft:#422006;
+  --hi:#f87171; --hi-soft:#450a0a; --lo:#4ade80; --lo-soft:#052e16; --info:#93c5fd; --info-soft:#172554;
+  --shadow:none;
+}}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+header{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar{max-width:1180px;margin:0 auto;padding:14px 24px;display:flex;align-items:center;gap:20px}
+.brand{font-weight:650;letter-spacing:-.01em;display:flex;align-items:center;gap:10px}
+.brand i{width:26px;height:26px;border-radius:8px;background:linear-gradient(135deg,#f97316,#be185d 55%,#4c1d95);display:inline-block}
+nav{display:flex;gap:4px;margin-left:12px}
+nav a{padding:7px 14px;border-radius:999px;color:var(--ink2);text-decoration:none;font-weight:550;font-size:14px}
+nav a.on{background:var(--panel);color:var(--ink);box-shadow:var(--shadow);outline:1px solid var(--line)}
+.status{margin-left:auto;font-size:13px;color:var(--ink2);display:flex;align-items:center;gap:8px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--ink3)} .dot.ok{background:var(--lo)} .dot.err{background:var(--hi)}
+@media (max-width:640px){.bar{flex-wrap:wrap;gap:8px 12px;padding:10px 16px}nav{margin-left:0;order:3;width:100%}nav a{flex:1;text-align:center;padding:6px 8px}.status{font-size:12px}#mstat{max-width:150px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}main{padding:20px 16px 48px}.card{padding:16px}h1{font-size:22px}}
+main{max-width:1180px;margin:0 auto;padding:28px 24px 64px}
+h1{font-size:26px;letter-spacing:-.02em;margin:0 0 4px} h2{font-size:16px;margin:0} h3{font-size:13px;margin:0;color:var(--ink2);text-transform:uppercase;letter-spacing:.06em;font-weight:600}
+.sub{color:var(--ink2);margin:0 0 24px}
+.grid{display:grid;grid-template-columns:1.25fr 1fr;gap:20px} @media (max-width:900px){.grid{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:20px}
+.card-h{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.muted{color:var(--ink2);font-size:13px}
+.slots{display:grid;grid-template-columns:repeat(var(--n,5),minmax(0,1fr));gap:10px;max-width:calc(var(--n,5) * 150px)}
+.opt,.req{font-size:10.5px;font-weight:600;margin-left:6px;padding:1px 6px;border-radius:999px;vertical-align:1px}
+.opt{color:var(--ink2);background:var(--line)} .req{color:var(--info);background:var(--info-soft)}
+.toggle{display:flex;align-items:center;gap:10px;font-size:13.5px;font-weight:550;margin:0 0 14px;cursor:pointer}
+.toggle input{position:absolute;opacity:0;width:0;height:0}
+.toggle .sw{flex:0 0 36px;height:20px;border-radius:999px;background:var(--line);position:relative;transition:.15s}
+.toggle .sw:after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:.15s}
+.toggle input:checked+.sw{background:var(--warn)} .toggle input:checked+.sw:after{left:18px}
+.toggle input:focus-visible+.sw{outline:2px solid var(--accent);outline-offset:2px}
+.accepted.research{border-color:var(--warn);background:var(--warn-soft);color:var(--warn)}
+.accepted{font-size:13px;color:var(--ink2);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:0 0 14px} @media (max-width:640px){.slot{aspect-ratio:1}.slot .icon{font-size:18px}}
+.slot{position:relative;border:1.5px dashed var(--line);border-radius:12px;aspect-ratio:3/4;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:8px;cursor:pointer;transition:.15s;overflow:hidden;background:var(--bg)}
+.slot:hover,.slot.drag{border-color:var(--accent);background:color-mix(in srgb,var(--accent-soft) 40%,var(--bg))}
+.slot b{font-size:13px} .slot small{font-size:11px;color:var(--ink3)}
+.slot.filled{border-style:solid;border-color:var(--accent)}
+.slot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.9}
+.slot .fn{position:absolute;left:0;right:0;bottom:0;background:rgba(15,23,42,.75);color:#fff;font-size:11px;padding:4px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.slot .x{position:absolute;top:6px;right:6px;width:22px;height:22px;border-radius:50%;border:0;background:rgba(15,23,42,.75);color:#fff;cursor:pointer;font-size:13px;line-height:22px;display:none}
+.slot.filled .x{display:block}
+.tag{display:inline-block;font-size:10.5px;font-weight:600;padding:2px 7px;border-radius:999px;margin-top:6px}
+.tag.real{background:var(--lo-soft);color:var(--lo)} .tag.syn{background:var(--warn-soft);color:var(--warn)}
+.icon{font-size:22px;margin-bottom:4px;opacity:.7}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+select,input{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px;width:100%}
+input:focus,select:focus{outline:2px solid color-mix(in srgb,var(--accent) 50%,transparent);border-color:var(--accent)}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+label.f{display:flex;flex-direction:column;gap:5px;font-size:12.5px;color:var(--ink2);font-weight:550;position:relative}
+label.f.esp input,label.f.esp select{border-color:var(--info);background:color-mix(in srgb,var(--info-soft) 50%,var(--bg))}
+label.f .chip{display:none;position:absolute;right:0;top:0;font-size:10px;color:var(--info);font-weight:700}
+label.f.esp .chip{display:block}
+.sep{height:1px;background:var(--line);margin:16px 0}
+button.btn{font:inherit;font-weight:600;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:10px;padding:9px 14px;cursor:pointer;display:inline-flex;gap:8px;align-items:center;white-space:nowrap}
+button.btn:hover{border-color:var(--ink3)} button.btn:disabled{opacity:.5;cursor:not-allowed}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff} @media (prefers-color-scheme:dark){button.primary{color:#042f2e}}
+button.big{padding:13px 22px;font-size:16px;width:100%;justify-content:center;margin-top:20px}
+.esp{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--bg)}
+.esp-status{font-size:13px;margin-top:8px;color:var(--ink2);display:flex;gap:8px;align-items:center}
+.seg{display:inline-flex;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:3px;margin-bottom:10px}
+.seg button{border:0;background:none;font:inherit;font-size:13px;font-weight:600;color:var(--ink2);padding:5px 12px;border-radius:7px;cursor:pointer}
+.seg button.on{background:var(--panel);color:var(--ink);box-shadow:var(--shadow)}
+.hidden{display:none!important}
+.err{background:var(--hi-soft);color:var(--hi);border-radius:10px;padding:10px 12px;font-size:14px;margin-top:14px}
+/* results */
+.verdict{display:grid;grid-template-columns:auto 1fr;gap:28px;align-items:center}
+@media (max-width:700px){.verdict{grid-template-columns:1fr}}
+.gauge{width:220px} .gauge text{font-family:inherit}
+.pill{display:inline-block;padding:5px 12px;border-radius:999px;font-weight:700;font-size:14px}
+.pill.hi{background:var(--hi-soft);color:var(--hi)} .pill.lo{background:var(--lo-soft);color:var(--lo)} .pill.na{background:var(--warn-soft);color:var(--warn)}
+.big-v{font-size:34px;font-weight:700;letter-spacing:-.02em;margin:8px 0 2px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:16px} @media (max-width:700px){.kpis{grid-template-columns:repeat(2,1fr)}}
+.kpi{border:1px solid var(--line);border-radius:12px;padding:10px 12px} .kpi span{display:block;font-size:12px;color:var(--ink2)} .kpi b{font-size:20px;font-variant-numeric:tabular-nums}
+.seen{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
+.seen figure{margin:0;border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--bg)}
+.seen img{width:100%;aspect-ratio:3/4;object-fit:contain;background:repeating-conic-gradient(var(--line) 0 25%,transparent 0 50%) 0 0/12px 12px;border-radius:8px}
+.seen figcaption{font-size:13px;margin-top:8px;display:flex;justify-content:space-between}
+.meter{height:6px;background:var(--line);border-radius:3px;margin-top:6px;overflow:hidden} .meter i{display:block;height:100%;background:var(--accent)}
+.scale{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--ink2);margin-top:12px}
+.scale i{flex:0 0 160px;height:8px;border-radius:4px;background:linear-gradient(90deg,#000004,#420a68,#932667,#dd513a,#fca50a,#fcffa4)}
+table{width:100%;border-collapse:collapse;font-size:14px} th{text-align:left;font-size:12px;color:var(--ink2);font-weight:600;padding:8px 10px;border-bottom:1px solid var(--line)}
+td{padding:10px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums} tr.click{cursor:pointer} tr.click:hover td{background:var(--bg)}
+dl{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:0;font-size:14px} dt{color:var(--ink2)} dd{margin:0;font-variant-numeric:tabular-nums}
+.note{font-size:12.5px;color:var(--ink2);border-left:3px solid var(--warn);padding:8px 12px;background:var(--warn-soft);border-radius:0 8px 8px 0;margin-top:16px}
+.empty{text-align:center;padding:60px 20px;color:var(--ink2)}
+.spin{width:16px;height:16px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:s .7s linear infinite;display:inline-block} @keyframes s{to{transform:rotate(1turn)}}
+.truth{margin-top:12px;font-size:14px}
+</style>
+</head>
+<body>
+<header><div class="bar">
+  <div class="brand"><i></i>Thermal T2D Screening</div>
+  <nav><a href="#test" data-v="test">New test</a><a href="#results" data-v="results">Results</a><a href="#history" data-v="history">History</a></nav>
+  <div class="status"><span class="dot" id="mdot"></span><span id="mstat">Connecting to model…</span></div>
+</div></header>
+
+<main>
+<!-- ======================= NEW TEST ======================= -->
+<section id="v-test">
+  <h1>New test run</h1>
+  <p class="sub">Add one or two foot images, clinical data, or both, then run the model.</p>
+  <div class="grid">
+    <div class="card">
+      <div class="card-h"><h2>Thermal images</h2><span class="muted">FLIR radiometric .jpg or .npy (°C)</span></div>
+      <p class="accepted" id="accepted"><b>Accepted inputs</b> (each one is cross-validated on real patients): one foot, two feet, one or two feet + clinical data, or clinical data alone.</p>
+      <label class="toggle"><input type="checkbox" id="research"><span class="sw"></span><span>Show research sites <span class="muted">(hands, face, tongue: trained on synthetic data only, results are unvalidated)</span></span></label>
+      <div class="slots" id="slots"></div>
+      <div class="sep"></div>
+      <h3>Demo: real subject from the D1 database</h3>
+      <div class="row" style="margin-top:8px">
+        <select id="sample"><option value="">— choose a subject (loads both feet + clinical data) —</option></select>
+        <button class="btn" id="clearSample">Clear</button>
+      </div>
+      <p class="muted" style="margin:8px 0 0">Subjects marked "held out" were not used to fit the final model's weights; they did set its threshold. Others were in training, so their results look better than a new patient's would.</p>
+    </div>
+
+    <div class="card">
+      <div class="card-h"><h2>Session</h2><span class="muted" id="sessTime"></span></div>
+      <div class="fields" style="margin-bottom:16px">
+        <label class="f"><span>Patient / session ID<span class="opt">optional</span></span><input id="patient_id" placeholder="e.g. OPD-0142" maxlength="40"></label>
+        <label class="f"><span>Operator<span class="opt">optional</span></span><input id="operator" maxlength="40"></label>
+        <label class="f" style="grid-column:1/-1"><span>Notes<span class="opt">optional</span></span><input id="notes" placeholder="fasting, foot soaked 15 min, …" maxlength="200"></label>
+      </div>
+      <div class="card-h"><h2>Clinical data</h2><span class="muted" id="srcLabel">Source: manual</span></div>
+      <div class="esp">
+        <div class="seg" id="espSeg"><button data-m="ble" class="on">Bluetooth</button><button data-m="wifi">WiFi</button></div>
+        <div id="espBle">
+          <div class="row"><button class="btn primary" id="bleBtn">Connect ESP32</button><button class="btn hidden" id="bleRead">Read again</button><button class="btn hidden" id="bleOff">Disconnect</button></div>
+        </div>
+        <div id="espWifi" class="hidden">
+          <div class="row" style="flex-wrap:nowrap"><input id="espHost" placeholder="ESP32 IP, e.g. 192.168.1.50 or t2d-esp32.local"><button class="btn primary" id="wifiBtn">Read</button></div>
+          <label class="row muted" style="margin-top:8px;gap:6px"><input type="checkbox" id="wifiLive" style="width:auto"> Refresh every 3 s</label>
+        </div>
+        <div class="esp-status"><span class="dot" id="edot"></span><span id="estat">Not connected</span></div>
+      </div>
+      <div class="sep"></div>
+      <div class="fields">
+        <label class="f" data-k="age"><span>Age (years)<span class="req">needed for clinical</span></span><span class="chip">ESP32</span><input type="number" id="age" min="1" max="110"></label>
+        <label class="f" data-k="sex"><span>Sex<span class="opt">optional</span></span><span class="chip">ESP32</span><select id="sex"><option value="">—</option><option value="F">Female</option><option value="M">Male</option></select></label>
+        <label class="f" data-k="height_cm"><span>Height (cm)<span class="opt">optional</span></span><span class="chip">ESP32</span><input type="number" id="height_cm" step="0.1"></label>
+        <label class="f" data-k="weight_kg"><span>Weight (kg)<span class="opt">optional</span></span><span class="chip">ESP32</span><input type="number" id="weight_kg" step="0.1"></label>
+        <label class="f" data-k="bmi"><span>BMI<span class="req">needed for clinical</span></span><span class="chip">ESP32</span><input type="number" id="bmi" step="0.1"></label>
+        <label class="f" data-k="room_temp_c"><span>Room temperature (°C)<span class="opt">optional</span></span><span class="chip">ESP32</span><input type="number" id="room_temp_c" step="0.1"></label>
+        <label class="f" data-k="humidity_pct"><span>Relative humidity (%)<span class="opt">optional</span></span><span class="chip">ESP32</span><input type="number" id="humidity_pct" step="1"></label>
+        <label class="f" data-k="distance_m"><span>Camera distance (m)<span class="opt">optional</span></span><span class="chip">ESP32</span><input type="number" id="distance_m" step="0.01"></label>
+      </div>
+      <p class="muted" style="margin:10px 0 0">Clinical data is the whole patient set or nothing: give both age and BMI (BMI is filled in from height and weight), or leave all patient fields empty to run on the images alone. Sex and the room readings are optional; if missing, the model uses neutral defaults.</p>
+      <button class="btn primary big" id="run">Run model</button>
+      <div class="err hidden" id="runErr"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= RESULTS ======================= -->
+<section id="v-results" class="hidden"><div id="resultBody"><div class="empty card">No result yet. Start a <a href="#test">new test run</a>.</div></div></section>
+
+<!-- ======================= HISTORY ======================= -->
+<section id="v-history" class="hidden">
+  <h1>Test run history</h1>
+  <div class="row" style="justify-content:space-between"><p class="sub">Every run is saved on this computer (webapp/runs/runs.jsonl). Click a row to open it.</p>
+  <a href="/api/runs.csv" download><button class="btn">Export CSV</button></a></div>
+  <div class="card" style="padding:0;overflow-x:auto"><table><thead><tr><th>Time</th><th>Patient / run</th><th>Inputs</th><th>Clinical</th><th>Risk score</th><th>Result</th><th>Ground truth</th></tr></thead><tbody id="hist"></tbody></table></div>
+</section>
+</main>
+
+<script>
+const $ = s => document.querySelector(s);
+const ALL_SITES = [
+  {k:'foot1', name:'Foot 1', hint:'one foot, sole to camera', real:true, icon:'🦶'},
+  {k:'foot2', name:'Foot 2', hint:'the other foot', real:true, icon:'🦶', optional:true},
+  {k:'hands', name:'Hands', hint:'dorsal view', real:false, icon:'✋'},
+  {k:'face',  name:'Face',  hint:'frontal', real:false, icon:'🙂'},
+  {k:'tongue',name:'Tongue',hint:'extended', real:false, icon:'👅'},
+];
+let SITES = ALL_SITES.filter(s => s.real); // hands/face/tongue only with server --research-sites
+const SITE_NAMES = {foot1:'Foot 1', foot2:'Foot 2', hands:'Hands', face:'Face', tongue:'Tongue'};
+const OP_NAMES = {one_foot:'One foot', 'one_foot+tabular':'One foot + clinical', two_feet:'Two feet', 'two_feet+tabular':'Two feet + clinical', tabular_only:'Clinical only', feet_only:'Feet', 'feet+tabular':'Feet + clinical'};
+const CLIN = {age:v => `${v} y`, sex:v => v === 'M' ? 'male' : 'female', bmi:v => `BMI ${v}`, room_temp_c:v => `room ${v} °C`, humidity_pct:v => `RH ${v}%`, distance_m:v => `distance ${v} m`};
+const FIELDS = ['age','sex','height_cm','weight_kg','bmi','room_temp_c','humidity_pct','distance_m'];
+const files = {}; let samples = [], current = null, clinicalSource = 'manual';
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* ---------- routing ---------- */
+function show(){ const v = (location.hash || '#test').slice(1);
+  for (const id of ['test','results','history']) $('#v-'+id).classList.toggle('hidden', id !== v);
+  document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.dataset.v === v));
+  if (v === 'history') loadHistory(); }
+addEventListener('hashchange', show);
+
+/* ---------- model status ---------- */
+fetch('/api/health').then(r => r.json()).then(h => { $('#mdot').className = 'dot ok';
+  $('#mstat').textContent = `Model v${h.model_version} · ${h.checkpoint}`;
+  if (h.research_sites && localStorage.getItem('research') === null) setResearch(true); })
+ .catch(() => { $('#mdot').className = 'dot err'; $('#mstat').textContent = 'Server offline'; });
+
+/* ---------- image slots ---------- */
+function renderSlots(){
+  $('#slots').style.setProperty('--n', SITES.length);
+  $('#slots').innerHTML = SITES.map(s => {
+    const f = files[s.k];
+    const fromSample = !f && s.k.startsWith('foot') && $('#sample') && $('#sample').value;
+    return `<div class="slot ${f || fromSample ? 'filled' : ''}" data-k="${s.k}">
+      ${f && f.url ? `<img src="${f.url}" alt="">` : `<div class="icon">${s.icon}</div>`}
+      <b>${s.name}</b>${s.optional ? '<span class="opt" style="margin:2px 0">optional</span>' : ''}<small>${f ? '' : s.hint}</small>
+      <span class="tag ${s.real ? 'real' : 'syn'}">${s.real ? 'validated on real data' : 'synthetic-trained'}</span>
+      ${f ? `<div class="fn">${esc(f.name)}</div>` : (s.k.startsWith('foot') && $('#sample') && $('#sample').value ? `<div class="fn">D1 ${esc($('#sample').value)} · ${s.k === 'foot1' ? 'left' : 'right'}</div>` : '')}
+      <button class="x" title="Remove">✕</button>
+      <input type="file" accept=".jpg,.jpeg,.npy" hidden></div>`; }).join('');
+  document.querySelectorAll('.slot').forEach(el => {
+    const k = el.dataset.k, inp = el.querySelector('input');
+    el.onclick = e => { if (e.target.classList.contains('x')) { delete files[k]; renderSlots(); e.stopPropagation(); return; } inp.click(); };
+    inp.onchange = () => inp.files[0] && addFile(k, inp.files[0]);
+    el.ondragover = e => { e.preventDefault(); el.classList.add('drag'); };
+    el.ondragleave = () => el.classList.remove('drag');
+    el.ondrop = e => { e.preventDefault(); el.classList.remove('drag'); e.dataTransfer.files[0] && addFile(k, e.dataTransfer.files[0]); };
+  });
+}
+function addFile(k, f){
+  const rd = new FileReader();
+  rd.onload = () => { files[k] = {name:f.name, b64:rd.result, url:/\.jpe?g$/i.test(f.name) ? rd.result : null};
+    if (k.startsWith('foot') && $('#sample').value) { $('#sample').value = ''; clinicalSource = 'manual'; $('#srcLabel').textContent = 'Source: manual'; }
+    renderSlots(); };
+  rd.readAsDataURL(f);
+}
+function setResearch(on){
+  $('#research').checked = on; localStorage.setItem('research', on ? '1' : '0');
+  SITES = on ? ALL_SITES : ALL_SITES.filter(s => s.real);
+  if (!on) for (const k of ['hands','face','tongue']) delete files[k];
+  $('#accepted').classList.toggle('research', on);
+  $('#accepted').innerHTML = on
+    ? '<b>Research mode.</b> Hands, face and tongue were trained on synthetic data only. A run that includes them has no validated threshold or performance figures, and its result is marked unvalidated.'
+    : '<b>Accepted inputs</b> (each one is cross-validated on real patients): one foot, two feet, one or two feet + clinical data, or clinical data alone.';
+  renderSlots();
+}
+$('#research').onchange = e => setResearch(e.target.checked);
+setResearch(localStorage.getItem('research') === '1');
+$('#operator').value = localStorage.getItem('operator') || '';
+setInterval(() => $('#sessTime').textContent = new Date().toLocaleString(), 1000);
+
+/* ---------- demo samples ---------- */
+fetch('/api/samples').then(r => r.json()).then(list => { samples = list;
+  $('#sample').innerHTML += list.map(s => `<option value="${s.id}">${s.held_out ? '★ held out · ' : ''}${s.id} · ${s.sex || '?'}, ${s.age ?? '?'} y, BMI ${s.bmi ?? '?'}</option>`).join('');
+  if (!list.length) $('#sample').innerHTML = '<option value="">D1 data not found on this computer</option>'; });
+$('#sample').onchange = () => { const s = samples.find(x => x.id === $('#sample').value); if (!s) return;
+  delete files.foot1; delete files.foot2; renderSlots();
+  setClinical({age:s.age, sex:s.sex, bmi:s.bmi, room_temp_c:s.atm, humidity_pct:s.humidity, distance_m:s.distance}, false);
+  $('#height_cm').value = ''; $('#weight_kg').value = ''; clinicalSource = 'D1 record'; $('#srcLabel').textContent = 'Source: D1 record';
+  renderSlots(); };
+$('#clearSample').onclick = () => { $('#sample').value = ''; renderSlots(); };
+
+/* ---------- clinical fields ---------- */
+function setClinical(d, fromEsp){
+  for (const k of FIELDS) { const v = d[k]; const lab = document.querySelector(`label.f[data-k="${k}"]`);
+    if (v !== undefined && v !== null && v !== '') { $('#'+k).value = v; lab.classList.toggle('esp', !!fromEsp); } }
+  autoBmi();
+}
+function autoBmi(){ const h = +$('#height_cm').value, w = +$('#weight_kg').value;
+  if (h > 50 && w > 10) $('#bmi').value = (w / (h/100)**2).toFixed(1); }
+['height_cm','weight_kg'].forEach(id => $('#'+id).addEventListener('input', autoBmi));
+FIELDS.forEach(k => $('#'+k).addEventListener('input', () => document.querySelector(`label.f[data-k="${k}"]`).classList.remove('esp')));
+function readClinical(){ const o = {}; for (const k of FIELDS) { const v = $('#'+k).value; if (v !== '') o[k] = k === 'sex' ? v : +v; } return o; }
+function espData(raw){ // accept the firmware JSON and a few common alternative key names
+  const d = typeof raw === 'string' ? JSON.parse(raw) : raw, g = (...ks) => { for (const k of ks) if (d[k] !== undefined && d[k] !== null) return d[k]; };
+  let sex = g('sex','gender'); if (typeof sex === 'string') sex = sex[0].toUpperCase(); if (!['M','F'].includes(sex)) sex = undefined;
+  return {age:g('age'), sex, height_cm:g('height_cm','height'), weight_kg:g('weight_kg','weight'), bmi:g('bmi'),
+    room_temp_c:g('room_temp_c','temp_c','temperature','atm'), humidity_pct:g('humidity_pct','humidity','rh'), distance_m:g('distance_m','distance')};
+}
+function espStatus(state, text){ $('#edot').className = 'dot ' + (state === 'ok' ? 'ok' : state === 'err' ? 'err' : ''); $('#estat').textContent = text; }
+function applyEsp(raw, via){ try { setClinical(espData(raw), true); clinicalSource = 'ESP32 · ' + via;
+    $('#srcLabel').textContent = 'Source: ESP32 (' + via + ')'; espStatus('ok', `Data received via ${via} at ${new Date().toLocaleTimeString()}`); }
+  catch (e) { espStatus('err', 'ESP32 sent data that is not valid JSON'); } }
+
+document.querySelectorAll('#espSeg button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('#espSeg button').forEach(x => x.classList.toggle('on', x === b));
+  $('#espBle').classList.toggle('hidden', b.dataset.m !== 'ble'); $('#espWifi').classList.toggle('hidden', b.dataset.m !== 'wifi'); });
+
+/* ---------- ESP32 over Bluetooth LE (Web Bluetooth: Chrome / Edge, page on localhost) ---------- */
+const SVC = '6e1f0001-7c3a-4b8e-9d2a-5a1c0e7d2b10', CHR = '6e1f0002-7c3a-4b8e-9d2a-5a1c0e7d2b10';
+let bleDev = null, bleChr = null;
+if (!navigator.bluetooth) { $('#bleBtn').disabled = true; espStatus('err', 'Web Bluetooth is not available in this browser: use Chrome or Edge on localhost, or switch to WiFi');
+  document.querySelector('#espSeg [data-m=wifi]').click(); }
+async function bleRead(){ const v = await bleChr.readValue(); applyEsp(new TextDecoder().decode(v), 'Bluetooth'); }
+$('#bleBtn').onclick = async () => {
+  try { espStatus('', 'Choose the ESP32 in the browser dialog…');
+    bleDev = await navigator.bluetooth.requestDevice({filters:[{services:[SVC]}, {namePrefix:'T2D'}], optionalServices:[SVC]});
+    bleDev.addEventListener('gattserverdisconnected', () => { espStatus('', 'Bluetooth disconnected'); toggleBle(false); });
+    espStatus('', 'Connecting to ' + (bleDev.name || 'ESP32') + '…');
+    const srv = await bleDev.gatt.connect(); bleChr = await (await srv.getPrimaryService(SVC)).getCharacteristic(CHR);
+    await bleRead(); toggleBle(true);
+    // The ESP32 notifies when a reading changes; a full read follows because notifications are limited to the MTU.
+    await bleChr.startNotifications(); bleChr.addEventListener('characteristicvaluechanged', () => bleRead().catch(() => {}));
+  } catch (e) { if (e.name !== 'NotFoundError') espStatus('err', 'Bluetooth: ' + e.message); else espStatus('', 'Not connected'); }
+};
+function toggleBle(on){ $('#bleBtn').classList.toggle('hidden', on); $('#bleRead').classList.toggle('hidden', !on); $('#bleOff').classList.toggle('hidden', !on); }
+$('#bleRead').onclick = () => bleRead().catch(e => espStatus('err', e.message));
+$('#bleOff').onclick = () => bleDev && bleDev.gatt.disconnect();
+
+/* ---------- ESP32 over WiFi (through the local server, so no CORS setup is needed) ---------- */
+let wifiTimer = null;
+$('#espHost').value = localStorage.getItem('espHost') || '';
+async function wifiRead(){ const host = $('#espHost').value.trim(); if (!host) return espStatus('err', 'Enter the ESP32 IP address');
+  localStorage.setItem('espHost', host); espStatus('', 'Reading ' + host + '…');
+  try { const r = await fetch('/api/esp32?host=' + encodeURIComponent(host)), j = await r.json();
+    if (!r.ok) throw new Error(j.error); applyEsp(j, 'WiFi'); } catch (e) { espStatus('err', e.message); } }
+$('#wifiBtn').onclick = wifiRead;
+$('#wifiLive').onchange = e => { clearInterval(wifiTimer); if (e.target.checked) { wifiRead(); wifiTimer = setInterval(wifiRead, 3000); } };
+
+/* ---------- run ---------- */
+$('#run').onclick = async () => {
+  const pid = $('#patient_id').value.trim();
+  const body = {files:{}, clinical:readClinical(), clinical_source:clinicalSource, sample_id:$('#sample').value || null,
+    label:pid || null, patient_id:pid, research:$('#research').checked, operator:$('#operator').value.trim(), notes:$('#notes').value.trim()};
+  localStorage.setItem('operator', body.operator);
+  for (const k in files) body.files[k] = {name:files[k].name, b64:files[k].b64};
+  const c = body.clinical, patient = ['age','sex','bmi','height_cm','weight_kg'].some(k => c[k] !== undefined);
+  if (patient && !(c.age && c.bmi))
+    return showErr('Clinical data needs both age and BMI (or height and weight). Fill them in, or clear the patient fields to run on the images alone.');
+  if (!Object.keys(body.files).length && !body.sample_id && !patient)
+    return showErr('Add one or two foot images, pick a demo subject, or enter age and BMI.');
+  $('#run').disabled = true; $('#run').innerHTML = '<span class="spin"></span> Running model…'; $('#runErr').classList.add('hidden');
+  try { const r = await fetch('/api/predict', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)});
+    const j = await r.json(); if (!r.ok) throw new Error(j.error);
+    current = j; renderResult(j); location.hash = '#results';
+  } catch (e) { showErr(e.message); }
+  finally { $('#run').disabled = false; $('#run').textContent = 'Run model'; }
+};
+function showErr(m){ $('#runErr').textContent = m; $('#runErr').classList.remove('hidden'); }
+
+/* ---------- results ---------- */
+function gauge(score){ // semicircle 0..1, threshold at 0.5
+  const a = Math.PI * (1 - Math.min(Math.max(score, 0), 1)), cx = 110, cy = 110, r = 90;
+  const x = cx + r * Math.cos(a), y = cy - r * Math.sin(a), hi = score >= .5;
+  return `<svg class="gauge" viewBox="0 0 220 130" role="img" aria-label="Risk score ${score}">
+    <path d="M20 110 A90 90 0 0 1 110 20" fill="none" stroke="var(--lo-soft)" stroke-width="18"/>
+    <path d="M110 20 A90 90 0 0 1 200 110" fill="none" stroke="var(--hi-soft)" stroke-width="18"/>
+    <line x1="110" y1="8" x2="110" y2="34" stroke="var(--ink3)" stroke-width="2" stroke-dasharray="3 2"/>
+    <line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="var(--ink)" stroke-width="3.5" stroke-linecap="round"/>
+    <circle cx="${cx}" cy="${cy}" r="7" fill="var(--ink)"/>
+    <text x="20" y="128" font-size="11" fill="var(--ink2)" text-anchor="middle">0</text>
+    <text x="200" y="128" font-size="11" fill="var(--ink2)" text-anchor="middle">1</text>
+    <text x="110" y="128" font-size="12" font-weight="700" fill="${hi ? 'var(--hi)' : 'var(--lo)'}" text-anchor="middle">${score.toFixed(2)}</text></svg>`;
+}
+function renderResult(run){
+  const r = run.result, hi = r.risk === 'elevated', validated = !String(r.operating_point).startsWith('unvalidated');
+  const exp = r.expected_performance_cv, sites = r.sites_used.map(s => SITE_NAMES[s] || s);
+  const truth = run.sample ? (run.sample.diabetic ? 'Diabetic' : 'Control') : null;
+  const correct = run.sample ? (run.sample.diabetic === 1) === hi : null;
+  const att = r.site_attention || {}, per = r.per_site_raw_output || {};
+  const seen = run.previews ? Object.entries(run.previews).map(([s, src]) => `<figure><img src="${src}" alt="${s} as the model saw it">
+      <figcaption><b>${SITE_NAMES[s] || s}</b><span class="muted">site output ${per[s] ?? '–'}</span></figcaption>
+      <div class="muted" style="font-size:12px;margin-top:4px">attention ${Math.round((att[s] ?? 0) * 100)}%</div><div class="meter"><i style="width:${(att[s] ?? 0) * 100}%"></i></div></figure>`).join('')
+    : '<p class="muted">Images are not stored with past runs. Re-run to see what the model saw.</p>';
+  $('#resultBody').innerHTML = `
+  <div class="row" style="justify-content:space-between;margin-bottom:18px"><div><h1>${esc(run.label)}</h1>
+    <p class="sub" style="margin:0">${esc(run.time)} · clinical data from ${esc(run.source)} · ${run.ms} ms</p></div>
+    <a href="#test"><button class="btn">New test</button></a></div>
+  <div class="grid">
+   <div class="card">
+    <div class="verdict">${gauge(r.risk_score)}
+     <div><h3>Screening result</h3><div class="big-v">${hi ? 'Elevated risk' : 'Low risk'}</div>
+      <span class="pill ${validated ? (hi ? 'hi' : 'lo') : 'na'}">${validated ? 'Validated operating point: ' + (OP_NAMES[r.operating_point] || r.operating_point) : 'Unvalidated: includes synthetic-trained sites (research mode)'}</span>
+      ${truth ? `<div class="truth">Ground truth (D1): <b>${truth}</b> · model was <b style="color:${correct ? 'var(--lo)' : 'var(--hi)'}">${correct ? 'correct' : 'wrong'}</b>${run.sample.held_out ? '' : ' <span class="muted">(subject was in training)</span>'}</div>` : ''}
+     </div></div>
+    <div class="kpis">
+     <div class="kpi"><span>Risk score</span><b>${r.risk_score.toFixed(3)}</b></div>
+     <div class="kpi"><span>Cross-val AUC</span><b>${exp ? exp.auc.toFixed(2) : '–'}</b></div>
+     <div class="kpi"><span>Sensitivity</span><b>${exp ? Math.round(exp.sens * 100) + '%' : '–'}</b></div>
+     <div class="kpi"><span>Specificity</span><b>${exp ? Math.round(exp.spec * 100) + '%' : '–'}</b></div>
+    </div>
+    <p class="muted" style="margin:12px 0 0">Score 0.5 is the decision threshold chosen on validation subjects. It is not a probability.
+     AUC, sensitivity and specificity are the cross-validated performance for this combination of inputs on real D1 subjects.</p>
+   </div>
+   <div class="card"><h2 style="margin-bottom:12px">Run details</h2><dl>
+     <dt>Images used</dt><dd>${sites.length ? sites.join(', ') : 'none'}</dd>
+     <dt>Missing sites</dt><dd>${(r.sites_missing || []).map(s => SITE_NAMES[s] || s).join(', ') || 'none'}</dd>
+     <dt>Clinical data</dt><dd>${r.clinical_data_used ? Object.entries(run.clinical).map(([k, v]) => (CLIN[k] || (x => k + ' ' + x))(v)).join(' · ') : 'not used (needs age and BMI)'}</dd>
+     <dt>Raw model output</dt><dd>${r.raw_model_output} (threshold ${r.decision_threshold_raw})</dd>
+     <dt>Glucose estimate</dt><dd>${r.glucose_estimate_mgdl} mg/dL <span class="muted">· not validated on real patients</span></dd>
+     <dt>Model</dt><dd>v${r.model_version}</dd>
+     ${run.operator ? `<dt>Operator</dt><dd>${esc(run.operator)}</dd>` : ''}${run.notes ? `<dt>Notes</dt><dd>${esc(run.notes)}</dd>` : ''}</dl></div>
+  </div>
+  <div class="card" style="margin-top:20px"><div class="card-h"><h2>What the model saw</h2><span class="muted">after masking, cropping and turning the foot upright</span></div>
+   <div class="seen">${seen}</div>${run.previews ? '<div class="scale">20 °C<i></i>36 °C</div>' : ''}</div>
+  <div class="note">${esc(r.note)}</div>`;
+}
+
+/* ---------- history ---------- */
+async function loadHistory(){
+  const rows = await fetch('/api/runs').then(r => r.json()).catch(() => []);
+  $('#hist').innerHTML = rows.length ? rows.map((run, i) => { const r = run.result, hi = r.risk === 'elevated';
+    const truth = run.sample ? (run.sample.diabetic ? 'Diabetic' : 'Control') + ((run.sample.diabetic === 1) === hi ? ' ✓' : ' ✗') : '–';
+    return `<tr class="click" data-i="${i}"><td>${esc(run.time)}</td><td>${esc(run.label)}</td><td>${r.sites_used.map(s => SITE_NAMES[s] || s).join(', ') || '–'}</td>
+      <td>${r.clinical_data_used ? esc(run.source) : '–'}</td><td>${r.risk_score.toFixed(3)}</td>
+      <td><span class="pill ${hi ? 'hi' : 'lo'}" style="font-size:12px;padding:2px 9px">${hi ? 'Elevated' : 'Low'}</span></td><td>${truth}</td></tr>`; }).join('')
+    : '<tr><td colspan="7" class="empty">No runs yet.</td></tr>';
+  document.querySelectorAll('#hist tr.click').forEach(tr => tr.onclick = () => { current = rows[+tr.dataset.i]; renderResult(current); location.hash = '#results'; });
+}
+show();
+</script>
+</body>
+</html>

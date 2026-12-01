@@ -529,3 +529,106 @@ After the user freed memory: resumed the CV (3 missing folds), trained the final
 - **Security:** `.env` (Kaggle API token) was committed before this session and is still in the history of `main`. It is untracked now. **Rotate the token.**
 - `data collection/flir-mapper/flir_patients_local.csv` (patient names) was already tracked and stays tracked (private repo).
 - Size about 51 MB; largest file 6 MB.
+
+## 15. 2026-11-28 · Journal manuscript (Journal of Thermal Biology, Elsevier template)
+User asked for a paper aimed at the Journal of Thermal Biology, in the Elsevier Overleaf template, written with the humanizer skill.
+- New folder `paper/`: `main.tex` (elsarticle, author-year, line numbers), `references.bib`, `highlights.txt`, `README.md`, `figures/`, and `JTB_manuscript_overleaf.zip` to upload to Overleaf. It compiles locally with MiKTeX (24 pages; `lineno` was installed).
+- Framing: a subject-level re-evaluation of D1. Leakage, age confound (age 0.989; beyond age 0.45–0.67), generator ablation, missing-site model, acquisition robustness. Thermal-physiology angle for JTB: regional pattern, asymmetry, emissivity/room/offset tolerance.
+- New figures from `paper/figures/make_figures.py`: D1 regional pattern plus temperature/asymmetry vs age (Fig 3); v2b OOF risk vs age plus ROC vs age (Fig 4); v1 vs v2b flips (Fig 6). Figs 2 and 5 are crops of the existing infographic and Grad-CAM. The design diagram (Fig 1) is TikZ.
+- New numbers computed: within-class correlation of age with mean plantar temperature r = −0.10 (controls), 0.03 (DM), pooled 0.37. Pooled threshold-shifted OOF AUC for v2b: one foot 0.931, two feet 0.931, + clinical 0.975. Spearman of risk with age 0.56.
+- Own 5 patients left out of the paper (no ethics approval stated). Only public data are used.
+- Open items: verify the bib entries marked VERIFY (Khandakar 2022 authors, Nagase 2011 authors, Anaya-Isaza 2022, Sivanandam 2012); fill in the corresponding-author e-mail; confirm CRediT roles, author order and the AI-use declaration; check the JTB Guide for Authors for limits.
+- Same day, follow-ups: removed the line numbers from the manuscript (user request). Added Teunissen & Daanen 2011: the canthus is proposed as a core-temperature proxy, but its agreement with core temperature has been questioned. The user's note had claimed the opposite. Replaced the hand thumbnail in the infographic (`thumbs.json` "hands"; `figures/architecture/make_hand_thumb.py`) with a 4-finger + thumb hand, then rebuilt the infographic and paper Fig 2.
+- **Generator bug found:** `thermal_gen.gen_hands` draws 5 fingers plus a thumb (6 digits). This affects every synthetic hand image. It is not fixed: fixing it means rebuilding the dataset and retraining v2b. Hands are synthetic-only, so no real-data result changes.
+
+## 16. 2026-12-01 · Paper: title, numbered citations, foundation papers
+- Title changed so it is not about age alone: "Multi-site infrared thermography for type 2 diabetes screening: subject-level deep learning evaluation, synthetic thermograms and a missing-site model".
+- Citation style changed to numbered: `elsarticle` option `number,sort&compress` and `elsarticle-num`. Every `\citet`/`\citealp` was rewritten as `[n]`; the reference list is in order of first citation.
+- Removed the affiliation label: all authors share one affiliation, so the superscript "a" is gone.
+- The abstract sentence and highlight about decision flips were rewritten in plain words (0.1 °C noise changed 21% of decisions for v1 and 3% for v2b).
+- Foundation papers the user supplied are now cited:
+  - Thirunavukkarasu 2024 (Sci Rep, tongue thermal+visible fusion, age- and sex-matched 80+80, VGG16 94%). Its bib entry existed but was uncited.
+  - Wu 2025 (IJIST e70100, facial thermography glucose, MobileNetV3 + NRBO-SVM). New bib entry.
+- PDF rebuilt (25 pages) and `JTB_manuscript_overleaf.zip` regenerated.
+- Preprocessing question: the pipeline already masks, crops, uprights, resamples, standardises (T−30)/4, erodes the rim and augments. Options not yet tested: per-foot mean subtraction (relative maps), denoising. CLAHE/histogram equalisation is not advised on temperature maps.
+
+## 17. 2026-12-01 · Web app + ESP32, objectives 2–3 (GLCM, SVM vs NRBO-SVM, fusion, glucose, SHAP/LIME)
+User restated the original four objectives and asked to finish what was left.
+
+**Objective 4: web + mobile clinical interface (`webapp/`)**
+- `server.py`: stdlib HTTP server, no new dependencies. It wraps `predict.run_predict` (predict.py refactored; the CLI is unchanged).
+  - API: `/api/predict`, `/api/samples` (D1 demo subjects; the 34 inner-val subjects are flagged "held out" using the same split as `train_final.py`), `/api/runs` + `/api/runs.csv`, `/api/esp32?host=` (LAN-only proxy).
+  - Flags: `--lan` for phones; `--cert/--key` for HTTPS, which Web Bluetooth on a phone needs.
+- `index.html`: single page with New test / Results / History views.
+  - New test: 5 image slots (feet = validated, others = synthetic-trained), session fields (patient ID, operator, notes), and clinical fields from ESP32 over BLE (Web Bluetooth) or WiFi.
+  - Results: risk gauge, validated operating point with its CV AUC/sens/spec, the images as the model saw them, attention, and D1 ground truth.
+  - Checked with Playwright at desktop and 390-px mobile widths, no console errors. A non-radiometric JPG gives a clear error.
+- `esp32/t2d_clinical/t2d_clinical.ino`: BLE GATT (read + notify) plus a WiFi `/clinical` JSON endpoint and `/set`; falls back to an access point; mDNS `t2d-esp32.local`.
+  - Sensors: DHT22 (room temp/RH), HC-SR04 (distance), optional HX711 (weight); age/sex/height via Serial or `/set`.
+  - `DEMO_MODE` simulates missing sensors. **Not compiled here** (no arduino-cli); needs the Huge APP partition.
+- Run history is in `webapp/runs/` (gitignored).
+
+**Objectives 2–3 (`model/src/site_features.py`, `site_models.py`)**
+- Features per site:
+  - first-order stats (8) + GLCM (7 properties × d = 1, 2, 4, 32 levels, ROI only; own numpy implementation, sanity-checked)
+  - frozen MobileNetV3 features (576)
+  - feet use mean + |L−R|
+- Experiments:
+  - A: real D1 feet, 167 subjects, 10-fold × 3.
+  - B: synthetic single site vs early fusion, 10-fold.
+  - C: glucose SVR vs NRBO-SVR + Clarke Error Grid (synthetic only).
+  - D: SHAP (kernel) + LIME.
+- NRBO implemented from Sowmya et al. 2024 (NRSR + TAO).
+- Quick-run signals:
+  - SHAP on real feet ranks age, then sex, then BMI first, which is consistent with the age confound.
+  - Synthetic fusion beats the best single site with stat+GLCM; with CNN features, fusion is below feet alone.
+- shap 0.51 and lime were installed in `data collection/.venv`.
+- Paper (same day):
+  - Accuracy and balanced accuracy added to Table 2, computed from the OOF predictions. v2b: one foot 86.6/85.5, two feet 88.1/85.7, + clinical 91.8/89.1, clinical only 89.6/92.9. v1 feet 88.8/87.0, + clinical 93.3/92.0; v1 real-only 85.1/84.5. The all-diabetic baseline is 73.1%.
+  - The accuracy sentences in Results, the Discussion (leaky 90%) and the Abstract now give these figures.
+  - New paragraph in Discussion, "Implications for image acquisition": the ESP32 acquisition-condition logger plus the web interface. It is stated as built after the analyses, not used for any data, and making no accuracy claim; emissivity is fixed at 0.98 and not measured. 26 pages; zip rebuilt.
+- **Full site_models run done** (`model/checkpoints_research/site_features/results/`: report.md, results.json, clarke_*.png, shap_*.png, lime_real_feet.png).
+  - **A. Real feet**, 167 subjects, 10-fold × 3; SVM grid / NRBO; beyond-age figures are for the image-only feature sets.
+    - stat+GLCM: 0.934 / 0.938, beyond age 0.62–0.63
+    - CNN: 0.958 / 0.958
+    - stat+GLCM+CNN: 0.955 / 0.956, beyond age 0.64–0.65
+    - + clinical: 0.966 / 0.962
+    - clinical only: 0.974 / 0.976
+    - NRBO is no better than the 16-point grid and costs ~8× the evaluations.
+  - **B. Synthetic.** Single sites: feet 0.97, hands 0.85 (GLCM) / 0.69 (CNN), face 0.65, tongue ~0.5 (no effect, as designed).
+    - Fusion gain over feet is +0.010 with stat+GLCM (CI excludes 0).
+    - With CNN features fusion is *worse* than feet alone (−0.01 to −0.04): the extra PCA blocks add noise.
+    - With stat+GLCM+CNN and NRBO the gain is ≈ 0 (CI includes 0).
+  - **C. Glucose, synthetic.**
+    - Face only: r ≈ 0, MAE equal to predicting the mean (34 mg/dL), yet Clarke A+B is 95%. **Clarke A+B is uninformative here** because most values are 80–150 mg/dL.
+    - Fused all sites, NRBO-SVR: MAE 25.2, RMSE 39.1, MARD 18.7%, r 0.64, Clarke A 63.5% / A+B 97.4%. Grid SVR: MAE 26.8.
+  - **D. SHAP on real feet:** age 0.445 ≫ sex 0.128 > temperature stats; BMI ranks 8th. Synthetic fused attribution: feet 71%, hands 24%, face 3%, tongue 2%.
+- **Paper: objectives 2–3 added** (no website content added; the earlier logger paragraph remains).
+  - New Methods §"Texture features, support vector machines and multi-site fusion".
+  - New Results §"Texture features, NRBO-tuned SVMs and multi-site fusion" with Table `tab:svm` (real feet SVM grid vs NRBO; synthetic per-site vs fused), plus Fig `fig:shap` (`fig7_shap.png`) and Fig `fig:clarke` (`fig8_clarke.png`), both from `paper/figures/make_fig7.py`.
+  - New Discussion §"Feature-based classifiers and multi-site fusion", which includes the warning that Clarke A+B alone is misleading.
+  - Also: aim (v), an Abstract sentence and a Conclusions sentence.
+  - 6 refs verified on Crossref: Haralick 1973, Cortes & Vapnik 1995, Sowmya 2024, Clarke 1987, Ribeiro 2016, plus Lundberg 2017 (NeurIPS, no DOI).
+  - 30 pages; zip rebuilt.
+- **Web app: only validated inputs by default.**
+  - The page shows only Foot 1 / Foot 2. A "Show research sites" toggle (remembered in localStorage; `--research-sites` turns it on by default) brings back hands/face/tongue, with a research-mode banner and an "Unvalidated: includes synthetic-trained sites" result label.
+  - The server rejects hands/face/tongue unless the request comes from research mode. It rejects partial clinical data (age without BMI, etc.) and any operating point that is not validated.
+  - Fields are marked "optional" or "needed for clinical".
+  - Adding the "one_foot+tabular" operating point: `cv_multisite.py` INPUTS extended; CV is re-running into `checkpoints_cv_multisite_v2c`.
+  - `src/add_operating_point.py` will write the Youden threshold (34 inner-val subjects) and the CV performance into the v2b meta. It keeps `best.pt.bak_before_one_foot_tabular`, and the weights are unchanged.
+  - `predict.py` already maps one foot + clinical to that key.
+- **one_foot+tabular operating point added.**
+  - CV v2c (same protocol, re-run): one foot 0.921, **one foot + clinical 0.984 ± 0.042 (sens 0.92 / spec 0.89)**, two feet 0.934, two feet + clinical 0.985, clinical 0.987. This matches v2b within run-to-run noise; v2b reported two feet + clinical as 0.968.
+  - Threshold 0.318 (Youden J on the final model's 34 inner-val subjects) written to the `checkpoints_final_v2b` meta; backup `best.pt.bak_before_one_foot_tabular`.
+  - Web app and `predict.py` now return a validated result for one foot + clinical. Every default-mode input is now validated.
+
+## 18. 2026-12-01 · Supervisor's formatting comments on the paper
+- New title (short, no commas, names the framework): "An attention-based missing-site deep learning framework for thermographic screening of type 2 diabetes".
+- Author spelling corrected: Simranjit Kaur (author list and CRediT).
+- The JTB Guide for Authors blocks automated fetching (403). A web search confirmed: abstract ≤ 250 words, 1–7 keywords, 3–5 highlights of ≤ 85 characters each in a separate file.
+  - Abstract rewritten to 231 words; it now leads with the proposed framework.
+  - Keywords (6) and highlights (76–81 characters) were already compliant.
+- All figure captions shortened; table captions trimmed to their definitions.
+- The Introduction now states the proposed framework and "five questions".
+- Added the Elsevier "Declaration of generative AI and AI-assisted technologies in the writing process" (Claude, for analysis code and language editing). **Authors must confirm the wording.**
+- 30 pages; zip rebuilt. Pre-edit copy kept in the session scratchpad only.

@@ -19,3 +19,15 @@ model/checkpoints_research/own_patients/own_patients_inputs.png
 
 # local render helper
 figures/architecture/_render.html
+
+# web app run history (patient data)
+webapp/runs/
+webapp/certs/
+
+# LaTeX build artifacts
+paper/*.aux
+paper/*.bbl
+paper/*.blg
+paper/*.log
+paper/*.out
+paper/*.spl

@@ -1,0 +1,455 @@
+%% Manuscript for submission to the Journal of Thermal Biology (Elsevier).
+%% Template: elsarticle (Elsevier's official LaTeX class), numbered citations [1].
+%% Compile: pdflatex main -> bibtex main -> pdflatex main -> pdflatex main
+%% (Overleaf: upload this folder, set main.tex as the main document, compiler pdfLaTeX.)
+
+\documentclass[preprint,12pt,number,sort&compress]{elsarticle}
+
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{siunitx}
+\usepackage[hidelinks]{hyperref}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,fit}
+\sisetup{detect-all, range-phrase=--, range-units=single, separate-uncertainty=true, retain-explicit-plus}
+\graphicspath{{figures/}}
+\setlength{\emergencystretch}{2em}
+
+\journal{Journal of Thermal Biology}
+
+\begin{document}
+
+\begin{frontmatter}
+
+\title{An attention-based missing-site deep learning framework for thermographic screening of type~2 diabetes}
+
+\author{Anshum Singla\corref{cor1}}
+\ead{[corresponding author e-mail]}
+\author{Shubham Goyal}
+\author{Akshat Sarin}
+\author{Preet Kanwar Singh}
+\author{Simranjit Kaur}
+\author{Harpreet Singh}
+
+\cortext[cor1]{Corresponding author.}
+\affiliation{organization={Department of Computer Science and Engineering, Thapar Institute of Engineering and Technology},
+            city={Patiala},
+            postcode={147004},
+            state={Punjab},
+            country={India}}
+
+\begin{abstract}
+Infrared thermography is a candidate non-contact screen for type~2 diabetes. We propose an attention-based missing-site deep learning framework that scores any subset of plantar, hand, face and tongue thermograms with optional clinical data, and we evaluate it at the subject level on the public Plantar Thermogram Database (167 subjects). In a widely used augmented copy of this database, a per-image split left 97.9\% of test images with a copy of the same foot in training. Under subject-level 2\,$\times$\,5-fold cross-validation on 67 held-out subjects, the framework reached an area under the ROC curve (AUC) of 0.928 (95\% CI 0.877--0.968; accuracy 88.1\%) from two single-foot thermograms and 0.968 (accuracy 91.8\%) with age, body mass index and sex. Age alone reached 0.989, because controls were on average 28 years younger than diabetic subjects. After age was regressed out, image scores fell to an AUC of 0.45--0.67 for every model, including support vector machines on GLCM and deep features tuned by grid search or a Newton--Raphson-based optimiser, and SHAP ranked age as the dominant input. A literature-calibrated generator of synthetic thermograms supplied the non-plantar sites. Synthetic feet acted mainly as extra training images, and fusing compact features across synthetic sites added 0.01 AUC. Training with noise, rotation and scale augmentation reduced the decisions changed by \SI{0.1}{\celsius} sensor noise from 21\% to 3\%. Age-matched cohorts are needed before plantar thermography can be credited with diabetes-specific signal.
+\end{abstract}
+
+\begin{highlights}
+\item Image-level splits of an augmented plantar database put the test foot in training
+\item Subject-level AUC from two plantar thermograms was 0.93; age alone gave 0.99
+\item Once age was regressed out, image scores were close to chance for all models
+\item Synthetic feet helped mainly as extra images, with or without disease effects
+\item Training with augmentation cut noise-induced decision changes from 21\% to 3\%
+\end{highlights}
+
+\begin{keyword}
+Infrared thermography \sep Plantar temperature \sep Type 2 diabetes \sep Deep learning \sep Confounding \sep Synthetic data
+\end{keyword}
+
+\end{frontmatter}
+
+%% ---------------------------------------------------------------------------
+\section{Introduction}
+\label{sec:intro}
+
+About 537 million adults were living with diabetes in 2021, and a large share of them had not been diagnosed \citep{Sun2022IDF}. Diagnosis rests on blood tests for glucose or glycated haemoglobin (HbA1c) \citep{ADA2025}. A screen that needs no needle and no laboratory could reach people who never come in for those tests, and medical infrared thermography is one candidate because it measures skin temperature without contact and at low running cost \citep{Ring2012}.
+
+The foot has received the most attention. Diabetes changes the autonomic control of skin blood flow, and plantar temperature changes have been linked to neuropathy \citep{Bagavathiappan2010,Balbinot2012}. Home temperature monitoring of the feet lowers the rate of ulceration in high-risk patients \citep{Armstrong2007,Lavery2007}. Healthy feet tend to show a warm medial arch in a so-called butterfly pattern, while diabetic feet show a wider variety of patterns \citep{Nagase2011}. Inter-foot asymmetry is larger in people with diabetes; one recent study reported \SI{1.78}{\celsius} against \SI{0.47}{\celsius} in controls \citep{Alwashmi2025}. Other body sites have been studied less. Reports on the tongue disagree on the direction of the effect: one found diabetic tongues cooler \citep{Wziatek2024} and another warmer \citep{Thirunavukkarasu2020}. Fusing thermal and visible tongue images of 80 diabetic and 80 age- and sex-matched control subjects raised VGG16 accuracy to 94\% \citep{Thirunavukkarasu2024}. Facial and peripheral thermography have also been explored for screening and glucose estimation \citep{Sivanandam2012,Sivanandam2013}; a recent facial-thermography model used MobileNetV3 features with an optimised support vector machine to estimate blood glucose \citep{Wu2025}. On the face, the inner canthus is the usual site because it is warm and easy to locate, and it has been proposed as a proxy for core temperature. Its agreement with core temperature, however, has been questioned \citep{Teunissen2011}.
+
+Most machine learning work on plantar thermograms uses one public resource, the Plantar Thermogram Database \citep{HernandezContreras2019}, which holds temperature maps of both feet for 45 controls and 122 people with diabetes. Classifiers trained on it, from hand-crafted angiosome features to convolutional neural networks (CNNs), report accuracies and F1 scores in the 90s \citep{CruzVega2020,Khandakar2021,Khandakar2022,AnayaIsaza2022}. Two features of the database make these numbers hard to interpret. First, derived copies circulate in which every foot appears several times after rotation or sharpening \citep{Sairam2022}, so a random per-image split can place the same foot on both sides of the split, a common form of leakage in applied machine learning \citep{Kapoor2023}. Second, the controls are much younger than the diabetic subjects. Skin temperature depends on age as well as on disease, so a classifier may learn age.
+
+This study began as a student project to build a multi-site thermal screen (feet, hands, face and tongue) with a missing-photo design, so that a patient who could not provide one of the images could still be scored. Public thermal data with diabetes labels exist only for feet. We therefore built a parametric generator of synthetic thermograms calibrated from published effect sizes and public reference data, and we evaluated every claim on real feet only. Our first foot model, trained on the augmented copy with an image-level split, scored 90\% accuracy and an AUC of 0.97. When we redid the evaluation at the subject level and examined the age structure of the cohort, most of that apparent accuracy could no longer be attributed to the thermograms.
+
+We propose an attention-based missing-site deep learning framework (Section~\ref{sec:net}, Fig.~\ref{fig:model}) that encodes each available thermogram with a shared lightweight CNN, pools over the sites that are present, and optionally adds clinical data, so that a patient can be scored from any subset of images. Using it, we address five questions. (i) How well do plantar thermograms separate diabetic from control subjects in this database when subjects, not images, are held out? (ii) How much of that separation survives when age is accounted for? (iii) Do literature-calibrated synthetic thermograms add diabetes-specific information, or do they only regularise training? (iv) How sensitive are the models to the acquisition errors a clinic camera will make (emissivity, room temperature, calibration offset, sensor noise, distance and alignment)? (v) Do hand-crafted texture features with optimiser-tuned support vector machines, and fusion of several body sites, add to what a single plantar CNN achieves?
+
+%% ---------------------------------------------------------------------------
+\section{Materials and methods}
+\label{sec:methods}
+
+\subsection{Data sources}
+\label{sec:data}
+
+No new human data were collected for the analyses reported here. All data came from three public, de-identified sources.
+
+\textit{Plantar Thermogram Database (D1).} The database \citep{HernandezContreras2019,D1DataPort} contains whole-foot temperature matrices (\si{\celsius} per pixel) for the left and right sole of 167 subjects (45 controls, 122 with diabetes), with per-angiosome means, a thermal change index (TCI), and age, sex, weight, height and body mass index (BMI). We parsed the temperature files directly, treating the stored zero background as missing, and checked the decoded means against the spreadsheet values. The augmented Kaggle copy \citep{Sairam2022} was used only for the leakage audit (Section~\ref{sec:res_leak}).
+
+\textit{NHANES 2017--March 2020.} Clinical rows for synthetic subjects were drawn from the pre-pandemic National Health and Nutrition Examination Survey \citep{NHANES2017}: 8,322 adults with HbA1c and BMI, of whom 1,625 met the American Diabetes Association criteria \citep{ADA2025} or reported a diagnosis.
+
+\textit{Facial and oral temperature data.} The PhysioNet set \citep{Wang2023PhysioNet,Goldberger2000} gives facial temperatures from about 1,000 mostly young, healthy volunteers. We used it to calibrate the synthetic face: maximum canthus temperature \SI{35.72 \pm 0.56}{\celsius} ($n=1003$), a slope of \SI{0.116}{\celsius} per \si{\celsius} of room temperature from an ordinary least squares fit, and a forehead \SI{1.3}{\celsius} cooler than the canthus.
+
+Subject numbers are summarised in Fig.~\ref{fig:design}. Of the 167 D1 subjects, 100 (27 controls, 73 diabetic) were assigned once, with a fixed seed, to a calibration and training set. Only these subjects were used to calibrate the synthetic feet. The remaining 67 (18 controls, 49 diabetic) formed the evaluation pool for all reported results.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  box/.style={draw, rounded corners=2pt, align=left, font=\scriptsize, inner sep=3pt, text width=41mm, minimum height=13mm},
+  hl/.style={box, fill=orange!12},
+  ev/.style={box, fill=teal!10},
+  arr/.style={-{Stealth[length=1.8mm]}, semithick}]
+\node[box] (nh)  at (47mm, 26mm) {\textbf{NHANES 2017--2020}\\8,322 adults: age, sex, BMI,\\HbA1c, glucose};
+\node[box] (lit) at (94mm, 26mm) {\textbf{Published effect sizes}\\PhysioNet facial temperatures\\($n=1003$)};
+\node[box] (d1)  at (0mm, -11mm) {\textbf{D1 Plantar Thermogram DB}\\167 subjects (45 C / 122 DM)\\left and right \si{\celsius} maps};
+\node[box] (cal) at (47mm, 0mm) {\textbf{Calibration / training set}\\100 D1 subjects (27 C / 73 DM)\\regional pattern, asymmetry};
+\node[ev]  (ev)  at (47mm, -22mm) {\textbf{Evaluation pool}\\67 D1 subjects (18 C / 49 DM)\\never used for calibration};
+\node[hl]  (gen) at (94mm, 0mm) {\textbf{Parametric generator}\\1,000 synthetic subjects:\\feet, hands, face, tongue};
+\node[box, minimum height=17mm] (cv) at (94mm, -24mm) {\textbf{2\,$\times$\,5-fold CV}\\train: 100 + 4/5 of pool, + synthetic\\inner validation: 20\% of real\\training subjects (checkpoint,\\threshold); test: held-out 1/5};
+\draw[arr] (d1.east) -- ++(2.5mm,0) |- (cal.west);
+\draw[arr] (d1.east) -- ++(2.5mm,0) |- (ev.west);
+\draw[arr] (cal) -- (gen);
+\draw[arr] (nh.south east) -- (gen.north west);
+\draw[arr] (lit) -- (gen);
+\draw[arr] (gen) -- (cv);
+\draw[arr] (ev.east) -- (ev.east -| cv.west);
+\draw[arr] (cal.south east) -- ([yshift=-3mm]cv.north west);
+\end{tikzpicture}
+\caption{Study design. All reported performance comes from held-out folds of the 67-subject evaluation pool. C, control; DM, diabetes.}
+\label{fig:design}
+\end{figure}
+
+\subsection{Temperature maps}
+\label{sec:maps}
+
+All models received temperature in \si{\celsius}, never false-colour images, so the colour palette and on-screen annotations could not act as shortcuts. Each foot was masked, cropped to its bounding box and resampled to fill 95\% of the height of a $240\times320$ canvas, sole upright. Background pixels were set to missing. Temperatures were standardised as $(T-30)/4$, the background was then set to zero, and the single channel was copied three times to match ImageNet-pretrained encoders. Bilinear resampling mixes the cool background into the rim of the foot, so every region of interest was eroded by 2 pixels inside the model, for training and test images alike. An earlier version that kept rim pixels above \SI{-100}{\celsius} let interpolated edge values reach the feature extractors; we found and corrected this, and all results below use the corrected pipeline.
+
+The first model version (v1) took a single composite of both feet. Because a clinic photographs one foot at a time, the final version (v2b) takes up to two single-foot images in either order.
+
+\subsection{Synthetic thermograms}
+\label{sec:gen}
+
+Generative networks need training data we did not have, so we wrote a parametric generator in which each assumption is a named, cited parameter (Table~\ref{tab:gen}). A synthetic subject starts from a clinical row drawn by smoothed bootstrap from the NHANES adults of the same class. Disease effects scale with a severity term $s=\mathrm{clip}\big((\mathrm{HbA1c}-5.7)/3,\,0,\,1.5\big)$, which is zero for non-diabetic subjects. Each site map is built from a body-part mask and a baseline temperature, plus a per-subject offset ($\mathrm{SD}$~\SI{0.4}{\celsius}) shared across sites and a room-temperature term. The diabetes effects come next, followed by smoothed texture, Gaussian blur ($\sigma=1$~pixel) and sensor noise at the camera's noise-equivalent temperature difference (\SI{0.05}{\celsius}). Distal sites cool by \SI{0.05}{\celsius} per BMI unit above 25, following the qualitative finding that overweight subjects lose the regular plantar pattern \citep{Renero2017}.
+
+For feet, version 0.2 of the generator took the regional pattern and the inter-foot asymmetry from the 100 calibration subjects only. For each foot we computed the mean temperature of five regions (toes, forefoot, medial arch, lateral arch, heel) relative to the whole-foot mean. Synthetic left and right outlines come from the same template person. The diabetic pattern is blended in as severity rises, and warm focal spots appear with a probability that grows with severity. The mean plantar temperature and its small diabetic shift (\SI{+0.1}{\celsius}) were taken from a published cohort \citep{Alwashmi2025} instead of D1, because the D1 difference in mean temperature is confounded by age (Section~\ref{sec:res_phys}). Hands, face and tongue have no public diabetic thermal data. For these sites the directions of effect follow the literature and the magnitudes are assumptions (Table~\ref{tab:gen}). The two tongue studies disagree on sign \citep{Wziatek2024,Thirunavukkarasu2020}, so the default tongue carries no diabetes effect at all.
+
+Synthetic subjects were only ever used for training. A set of 1,000 synthetic subjects was used throughout unless stated otherwise.
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Main parameters of the synthetic thermogram generator. Evidence: R, value reported in the cited source; Q, direction reported, magnitude assumed; A, assumption.}
+\label{tab:gen}\vspace{2mm}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}llll@{}}
+\toprule
+Site & Parameter & Value & Evidence (source) \\
+\midrule
+All & Sensor noise (NETD) & \SI{0.05}{\celsius} & R (camera datasheet, upper bound)\\
+    & Shared subject offset, SD & \SI{0.4}{\celsius} & A\\
+    & Distal cooling per BMI unit $>25$ & \SI{-0.05}{\celsius} & Q \citep{Renero2017}\\
+Feet & Mean plantar temperature & \SI{28.9 \pm 2.8}{\celsius} & R \citep{Alwashmi2025}\\
+     & Diabetic mean shift & \SI{+0.1}{\celsius} & R \citep{Alwashmi2025}\\
+     & Regional pattern, asymmetry & D1 calibration subjects & R (Fig.~\ref{fig:phys}a)\\
+     & Room-temperature slope & 0.35 & A\\
+Hands & Palmar mean & \SI{32.0 \pm 1.8}{\celsius} & A\\
+      & Diabetic shift; per HbA1c point & \SI{-0.6}{\celsius}; \SI{-0.15}{\celsius} & Q \citep{Sivanandam2012}\\
+Face & Canthus & \SI{35.7 \pm 0.55}{\celsius} & R \citep{Wang2023PhysioNet}\\
+     & Room-temperature slope & 0.12 & R (fit to \citep{Wang2023PhysioNet})\\
+     & Diabetic canthus shift & \SI{-0.3}{\celsius} & Q \citep{Sivanandam2012}\\
+Tongue & Mean & \SI{35.0 \pm 0.6}{\celsius} & A\\
+       & Diabetic shift (default) & \SI{0}{\celsius} & conflicting sources\\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\subsection{Network}
+\label{sec:net}
+
+The network (Fig.~\ref{fig:model}) encodes each available image with a shared MobileNetV3-Small \citep{Howard2019} initialised from ImageNet. A linear projection maps the encoder output to a 128-dimensional vector, and a learned embedding identifies the body site. Missing sites are never encoded and never zero-filled. Their attention scores are set to $-\infty$, so attention pooling \citep{Ilse2018} takes a softmax over the sites that are present. When both feet are present, a small network of $|h_1-h_2|$, the absolute difference of the two foot embeddings, is added; this lets the model use left--right asymmetry without fixing which foot is which. An optional clinical branch (two-layer perceptron) takes age, BMI and sex, plus room temperature, humidity and camera distance. D1 records no acquisition conditions, so for real subjects these last three fields were filled with random draws independent of class and carry no information. The pooled image vector, the clinical vector, the foot-pair vector and six presence flags are concatenated and passed to a diabetes head and a glucose head. A per-site auxiliary head scores each image on its own.
+
+During training we hid inputs at random (modality dropout) \citep{Neverova2016}: each site with probability 0.35, the clinical data with probability 0.30, and all images with probability 0.05, always leaving at least one input. The model therefore saw every combination of inputs. In v2b, every site was augmented on the GPU during training: mirroring, rotation of up to \ang{12} and rescaling by 0.85--1.15 (each with probability 0.7), sensor noise with a standard deviation drawn from 0--\SI{0.15}{\celsius}, and a global offset of up to \SI{\pm 0.5}{\celsius}. Resampling was renormalised by the mask so that augmentation did not cool the foot rim. In v2b the feet were learned from real D1 subjects only, and synthetic subjects contributed hands, face and tongue. With synthetic single feet included, real-foot AUC dropped (Section~\ref{sec:res_syn}).
+
+The loss was class-weighted binary cross-entropy for the diabetes head, plus 0.3 times the same loss on the per-site heads and 0.5 times a smooth $L_1$ loss on standardised glucose. We used AdamW \citep{Loshchilov2019} with learning rate $3\times10^{-4}$, weight decay $10^{-4}$, cosine decay, batch size 16, and 10 (v1) or 15 (v2b) epochs. The checkpoint with the highest inner-validation foot AUC was kept. The glucose head was trained on NHANES-matched values and is not evaluated here.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{fig2_model.png}
+\caption{Proposed missing-site network. Present thermograms share one encoder; attention pooling skips missing sites (here the tongue), and clinical data are optional. Attention weights are illustrative.}
+\label{fig:model}
+\end{figure}
+
+\subsection{Evaluation}
+\label{sec:eval}
+
+We ran stratified 5-fold cross-validation on the 67-subject evaluation pool, repeated twice with different seeds (10 folds). In each fold the training set was the 100 calibration subjects plus four-fifths of the pool, together with the synthetic subjects where the arm used them. A fifth of the real training subjects was held out as an inner validation set. It was used to choose the checkpoint and a decision threshold that maximised Youden's $J$ \citep{Youden1950}, separately for each input combination. Both feet of a subject always stayed in the same partition. The outer fold was used only for scoring. We report fold-mean AUC with its standard deviation and, for the main models, 95\% bootstrap confidence intervals \citep{Efron1993} from 1,000 stratified resamples of subjects within folds. These intervals keep each fold's model and threshold fixed and so do not include training variability. Training the main configuration again from scratch moved its AUC by about 0.004.
+
+\subsection{Age analyses}
+\label{sec:age_methods}
+
+Age is available for every D1 subject, so we measured how much of each image score could be explained by it. Out-of-fold scores were averaged per subject across repeats. We then regressed the score on a cubic spline of age and computed the AUC of the residual (\emph{AUC beyond age}). A linear residual, which we used first, left non-linear age information behind: age itself still scored 0.81 after its own linear residual was removed. With the spline, age scored 0.43, near chance. We also trained an age-adversarial variant. A regression head predicted age from the image embedding through a gradient reversal layer \citep{Ganin2015} with weight 1.0, so the encoder was pushed to discard age information. Age could still reach the model through the clinical branch, but we report the image-only result.
+
+\subsection{Further analyses}
+\label{sec:other_methods}
+
+All of the following used the same pool and folds. \textit{Generator ablation:} five sets of 1,000 feet-only synthetic subjects were built from the same NHANES rows. Each set removed one component (severity grading, regional pattern, diabetic mean shift, asymmetry difference) or all diabetes effects at once. We also varied the number of synthetic subjects. \textit{Capacity:} ResNet-18 \citep{He2016} and EfficientNet-B0 \citep{Tan2019} backbones, and 20 instead of 10 epochs. \textit{Frozen features:} single-foot images were encoded by a frozen ImageNet MobileNetV3 or a frozen DINOv2 ViT-S/14 \citep{Oquab2024}, reduced to 32 principal components and classified by logistic regression. Hand-crafted angiosome features (regional means, absolute left--right differences and region minus whole-foot differences) were classified by logistic regression, gradient boosting and AdaBoost. \textit{Attention maps:} Grad-CAM \citep{Selvaraju2017} on the 34 inner-validation subjects of the final v1 model; for each of five foot regions we divided its share of attention by its share of foot area. \textit{Calibration:} expected calibration error (ECE, 10 bins) \citep{Guo2017} and Brier score of the raw output, of the threshold-shifted risk score, and of Platt scaling \citep{Platt1999} fitted on each fold's inner validation set. \textit{Acquisition robustness:} we perturbed held-out real feet as a camera would. Emissivity was set between 0.94 and 0.99 instead of 0.98 and re-solved for temperature. Room temperature was shifted by \SIrange{-4}{4}{\celsius}, using the generator's foot slope. Other perturbations were a calibration offset of up to \SI{\pm 1}{\celsius}, Gaussian noise of 0.05--\SI{0.5}{\celsius}, rescaling by 0.8--1.2 to mimic camera distance, and rotation by \ang{5}--\ang{15}. We counted the share of decisions that changed at the validated threshold.
+
+\subsection{Texture features, support vector machines and multi-site fusion}
+\label{sec:svm_methods}
+
+To compare the CNN with the feature-based pipelines used in earlier thermography work \citep{Thirunavukkarasu2024,Wu2025}, we extracted three feature sets for every site of every subject. \textit{First-order statistics} (8) were the mean, SD, median, 5th and 95th percentiles, their range, skewness and kurtosis of the temperatures inside the region of interest. \textit{Grey-level co-occurrence matrix (GLCM) features} \citep{Haralick1973} (21) were contrast, dissimilarity, homogeneity, energy, correlation, angular second moment and entropy at pixel distances 1, 2 and 4, averaged over 0, 45, 90 and \ang{135}. Temperatures were quantised to 32 levels between each region's 1st and 99th percentiles, and pixel pairs that touched the background were not counted. \textit{Deep features} (576) were the pooled output of a frozen ImageNet MobileNetV3-Small applied to the same input the CNN receives. For feet, each foot was processed upright on its own canvas, and the subject's features were the mean of the two feet and their absolute difference. Inside each training fold, features were standardised, and each block of deep features was reduced to 16 principal components.
+
+Classifiers were support vector machines (SVMs) with a radial basis function kernel and class-balanced weights \citep{CortesVapnik1995}. The penalty $C$ and kernel width $\gamma$ were tuned in two ways, each on an inner 3-fold cross-validation of the outer training fold: by a $4\times4$ grid ($C=10^{-1}$--$10^{2}$, $\gamma=10^{-3}$--$10^{0}$), and by the Newton--Raphson-based optimiser (NRBO) \citep{Sowmya2024} over $\log_{10}C\in[-2,3]$ and $\log_{10}\gamma\in[-4,1]$, with a population of 10 and 12 iterations (about 125 evaluations), as was done for glucose estimation in \citep{Wu2025}. Sensitivity and specificity were read at the SVM decision boundary. These models use no synthetic data and no generator parameters, so they were evaluated on all 167 D1 subjects with stratified 10-fold cross-validation repeated three times.
+
+For multi-site fusion we used the 1,000 synthetic subjects, which are the only data with all four sites, in stratified 10-fold cross-validation. Each site was classified alone and then all sites together by concatenating their features (early fusion), with and without the tongue. The fusion gain was the fused AUC minus that of the best single site, compared by a paired $t$-test over folds. Glucose regression used support vector regression (SVR) on the same features, tuned by grid or NRBO (with the $\varepsilon$ tube as a third parameter), with the face alone, as in \citep{Wu2025}, and with all sites fused. The target was the NHANES fasting glucose attached to each synthetic subject. The generator encodes disease effects through HbA1c, so any glucose signal in synthetic images arises from the HbA1c--glucose association in NHANES. We report mean absolute error (MAE), root mean square error (RMSE), mean absolute relative difference (MARD) and the Clarke Error Grid \citep{Clarke1987}. Models were explained with kernel SHAP \citep{Lundberg2017} and LIME \citep{Ribeiro2016}.
+
+%% ---------------------------------------------------------------------------
+\section{Results}
+\label{sec:results}
+
+\subsection{Leakage under image-level splitting}
+\label{sec:res_leak}
+
+The augmented copy of D1 holds 1,866 images but only 333 distinct feet: each foot appears up to six times as the original and as rotated or sharpened versions. Controls are oversampled, with 890 images from 45 subjects. With the random 70/15/15 per-image split we had used first, 274 of the 280 test images (97.9\%) had a copy of the same foot in training, and all 280 had the same subject in training. The 90.0\% accuracy and AUC of 0.97 obtained under that split measure recall of seen feet. Trained on the D1 temperature maps with a subject-level 5-fold split, the same MobileNetV3 architecture, given two-foot composites, scored an AUC of $0.938\pm0.067$, with sensitivity 0.97 and specificity 0.47 at a threshold of 0.5.
+
+\subsection{Plantar temperature patterns in D1}
+\label{sec:res_phys}
+
+In the calibration subjects, control feet showed the expected butterfly pattern (Fig.~\ref{fig:phys}a). The medial arch was \SI{1.91}{\celsius} warmer than the whole-foot mean and the toes \SI{1.73}{\celsius} cooler. Diabetic feet were nearly flat (medial arch \SI{+0.54}{\celsius}, toes \SI{+0.02}{\celsius}) and varied more between people. Mean inter-foot asymmetry was \SI{0.29 \pm 0.23}{\celsius} in controls and \SI{0.72 \pm 0.76}{\celsius} in diabetic subjects. These asymmetry values are smaller than those reported in \citep{Alwashmi2025}, and the diabetic distribution has a long tail (Fig.~\ref{fig:phys}c).
+
+Across all 167 subjects, mean plantar temperature was \SI{26.70 \pm 1.61}{\celsius} in controls and \SI{29.73 \pm 2.87}{\celsius} in diabetic subjects. The groups also differed in age (27.8 vs 56.0 years) and BMI (25.4 vs 29.7). Fig.~\ref{fig:phys}b shows that the two classes barely overlap in age. Only 4 controls were 40 or older and only 7 diabetic subjects were younger than 40. Within each class, mean plantar temperature was not correlated with age ($r=-0.10$ for controls, $r=0.03$ for diabetic subjects), but across the pooled cohort the correlation was $r=0.37$. A classifier given only temperatures can therefore use them as a proxy for age group, and the data cannot tell the two apart.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{fig3_d1_physiology.pdf}
+\caption{Plantar temperature in D1. (a) Regional temperature relative to the whole-foot mean (calibration subjects, mean $\pm$ SD). (b) Mean temperature and (c) left--right difference against age.}
+\label{fig:phys}
+\end{figure}
+
+\subsection{Classification performance}
+\label{sec:res_perf}
+
+Table~\ref{tab:main} gives subject-level results on the 67-subject pool. The final single-foot model (v2b) reached an AUC of 0.918 from one foot and 0.928 from two feet. With the validated threshold, two feet gave a sensitivity of 0.91 and a specificity of 0.80. Adding age, BMI and sex raised the AUC to 0.968. In terms of accuracy, one foot classified 86.6\% of subjects correctly, two feet 88.1\% and two feet with clinical data 91.8\% (balanced accuracy 85.5\%, 85.7\% and 89.1\%). Our first model scored 90\% under an image-level split of the augmented copy (Section~\ref{sec:intro}). The subject-level accuracies are only a few points lower, but they mean something different: 73.1\% of the pool is diabetic, so a model that labels everyone diabetic already reaches 73.1\%, and age, BMI and sex alone reached 89.6\%. The earlier two-foot composite model (v1) scored slightly higher on clean images (0.960), and its confidence interval overlaps that of v2b. The default threshold of 0.5 was unusable for both models: specificity at 0.5 was only 0.14--0.33 for the image-only inputs, because raw outputs were pushed towards 1. Thresholds chosen on inner validation for v1 ranged from 0.42 to 0.99 across folds, with a median of about 0.95.
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Subject-level performance on the 67-subject pool (2\,$\times$\,5-fold cross-validation). AUC: fold mean with 95\% bootstrap CI or $\pm$ SD. Other metrics at the inner-validation threshold; predicting all subjects diabetic gives an accuracy of 0.731. AUC beyond age: AUC after a cubic-spline age residual (chance 0.5).}
+\label{tab:main}\vspace{2mm}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}llcccccc@{}}
+\toprule
+Model & Inputs & AUC & Sens. & Spec. & Acc. & Bal.\ acc. & AUC beyond age \\
+\midrule
+v2b (single feet, augmented) & One foot & 0.918 [0.857, 0.970] & 0.88 & 0.83 & 0.866 & 0.855 & 0.60 \\
+ & Two feet & 0.928 [0.877, 0.968] & 0.91 & 0.80 & 0.881 & 0.857 & 0.57 \\
+ & Two feet + clinical & 0.968 [0.930, 0.993] & 0.95 & 0.83 & 0.918 & 0.891 & 0.69 \\
+ & Clinical only & 0.987 [0.963, 1.000] & 0.86 & 1.00 & 0.896 & 0.929 & 0.58 \\
+\addlinespace
+v1 (two-foot composite) & Feet & 0.960 [0.921, 0.988] & 0.91 & 0.83 & 0.888 & 0.870 & 0.54 \\
+ & Feet + clinical & 0.986 [0.965, 1.000] & 0.95 & 0.89 & 0.933 & 0.920 & -- \\
+v1, real data only & Feet & 0.941 [0.894, 0.979] & 0.86 & 0.83 & 0.851 & 0.845 & 0.54 \\
+\addlinespace
+Frozen MobileNetV3 + logistic regression & One foot & $0.947\pm0.052$ & -- & -- & -- & -- & 0.67 \\
+Frozen DINOv2 + logistic regression & Two feet & $0.961\pm0.059$ & -- & -- & -- & -- & 0.64 \\
+Angiosome features + logistic regression & Two feet & 0.961 & -- & -- & -- & -- & -- \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\subsection{Age accounts for most of the separation}
+\label{sec:res_age}
+
+Age by itself separated the classes almost perfectly in the evaluation pool (AUC 0.989; Fig.~\ref{fig:age}b), and out-of-fold risk scores from two feet rose with age (Spearman $\rho=0.56$; Fig.~\ref{fig:age}a). After the spline age residual, AUC beyond age was 0.54 for v1, 0.57--0.60 for the image-only v2b inputs, 0.64 for ResNet-18, 0.53--0.64 for DINOv2 features, 0.67 for frozen MobileNetV3 features and 0.45--0.57 for hand-crafted angiosome features. Where we computed an interval it was wide and included 0.5 (frozen MobileNetV3, 95\% CI 0.47--0.86). Adding the CNN score to age did not improve on age alone (0.969 vs 0.989). The age-adversarial model, whose image embedding was trained to be uninformative about age, scored a fold-mean AUC of 0.853 (95\% CI 0.780--0.923) and 0.70 when subjects were pooled across folds. Its score correlated less with age (Spearman 0.35 instead of 0.63), and its AUC beyond age remained at chance (0.52). In the subgroup aged 35 or more, the early real-only model scored 0.935, but that subgroup had 7 controls in the full database and only 2 in the evaluation pool, which is too few to report.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{fig4_age_confound.pdf}
+\caption{Age confounding in the evaluation pool. (a) Out-of-fold v2b risk score from two feet against age (0.5 = threshold). (b) ROC curves of v2b inputs and of age alone; legend AUCs are pooled over folds.}
+\label{fig:age}
+\end{figure}
+
+\subsection{What synthetic thermograms contribute}
+\label{sec:res_syn}
+
+Synthetic feet from generator v0.1, which used literature values only, transferred poorly to real feet. A logistic regression on asymmetry and mean temperature trained on synthetic feet scored 0.660 on all 167 D1 subjects, against 0.878 when trained and tested on D1 by cross-validation. After calibration on the 100 training subjects (v0.2), the same kind of model trained on synthetic regional features scored 0.833 on the 67 held-out subjects, against 0.847 for a model trained on real feet.
+
+Table~\ref{tab:ablation} shows the ablation on the CNN. Adding 1,000 synthetic feet raised the fold-mean AUC from 0.941 to 0.978. Synthetic feet with every diabetes effect removed still gave 0.956, so most of the gain came from the extra thermal images themselves. Their main effect was on stability across folds: real-only scores shifted from fold to fold, and when out-of-fold scores were pooled the real-only AUC fell to 0.744, while synthetic feet with no class signal kept it at 0.917. Of the encoded effects, the asymmetry difference mattered most ($-0.020$ when removed), and the regional pattern and severity grading mattered least. None of these differences exceeded fold-to-fold variation, and all confidence intervals overlap. More synthetic subjects did not help beyond about 250 (AUC 0.976 at 250, 0.948 at 500, 0.958 at 1,000 and 0.953 at 2,000). With a fixed number of epochs, smaller sets also meant fewer training steps.
+
+For single-foot inputs the picture changed. A single-foot CNN with augmentation trained on real feet scored $0.957\pm0.058$, and adding 2,000 synthetic single feet lowered it to $0.926\pm0.117$. Training v2 with synthetic feet gave 0.870 (one foot) and 0.902 (two feet). This is why v2b learns feet from real subjects only.
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Generator ablation (feet only, 1,000 synthetic subjects per variant, same folds).}
+\label{tab:ablation}\vspace{2mm}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Synthetic feet & Fold AUC [95\% CI] & Pooled AUC & AUC beyond age \\
+\midrule
+None (real only) & 0.941 [0.894, 0.979] & 0.744 & 0.535 \\
+Full generator & 0.978 [0.943, 1.000] & 0.938 & 0.509 \\
+No severity grading & 0.977 [0.947, 1.000] & -- & -- \\
+No regional pattern & 0.972 [0.942, 0.997] & 0.935 & 0.649 \\
+No diabetic mean shift & 0.968 [0.932, 0.994] & -- & -- \\
+No asymmetry difference & 0.958 [0.912, 0.990] & 0.904 & 0.483 \\
+No diabetes effects at all & 0.956 [0.912, 0.987] & 0.917 & 0.533 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Model capacity and feature extractors}
+\label{sec:res_cap}
+
+A larger network did not help. On the same folds, MobileNetV3-Small (1.1 million parameters) scored $0.960\pm0.043$ after 10 epochs and $0.963\pm0.037$ after 20. ResNet-18 (11.3 million) scored $0.945\pm0.073$. EfficientNet-B0 needed more GPU memory than our 6~GB card provided at batch size 16 and finished only 2 of 10 folds at batch size 8, so it is not reported. Frozen generic features did as well as fine-tuning. For two feet, ImageNet MobileNetV3 features gave $0.954\pm0.063$, DINOv2 features $0.961\pm0.059$, and hand-crafted angiosome features 0.944--0.961 depending on the classifier. Adding the TCI did not change the hand-crafted result. All of these families converge near 0.95--0.96, and near chance once age is removed, so on this database the ceiling comes from the data.
+
+\subsection{Texture features, NRBO-tuned SVMs and multi-site fusion}
+\label{sec:res_svm}
+
+On all 167 real subjects, SVMs on first-order and GLCM features reached an AUC of 0.934--0.938, and SVMs on frozen deep features 0.958 (Table~\ref{tab:svm}). Combining both gave 0.955--0.956 with a sensitivity of 0.88--0.89 and a specificity of 0.88--0.89. NRBO and the grid gave the same AUC within 0.004 for every feature set, while NRBO needed about eight times as many model fits. Age, BMI and sex alone again scored highest (0.974--0.976). AUC beyond age was 0.61--0.65 for the image features, in the same range as the CNN. SHAP ranked age first by a wide margin (mean $|\mathrm{SHAP}|$ 0.45), followed by sex (0.13) and then the mean and median plantar temperature, the inter-foot difference in temperature SD, and BMI (Fig.~\ref{fig:shap}). LIME explanations of individual subjects were led by age as well, and GLCM texture terms ranked below the first-order temperature statistics.
+
+\begin{table}[t]
+\centering
+\caption{SVM classifiers. Top: real D1 feet (167 subjects, 10-fold cross-validation $\times$ 3; sensitivity and specificity at the decision boundary). Bottom: synthetic subjects, AUC per site and fused (grid / NRBO).}
+\label{tab:svm}\vspace{2mm}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+\multicolumn{6}{@{}l}{\textit{Real D1 feet}} \\
+Features & SVM (grid) AUC & NRBO-SVM AUC & Sens. & Spec. & AUC beyond age \\
+\midrule
+First-order + GLCM & $0.934\pm0.051$ & $0.938\pm0.047$ & 0.87--0.88 & 0.84--0.85 & 0.62--0.63 \\
+Deep (frozen MobileNetV3) & $0.958\pm0.043$ & $0.958\pm0.044$ & 0.88--0.89 & 0.84--0.85 & 0.61--0.64 \\
+First-order + GLCM + deep & $0.955\pm0.046$ & $0.956\pm0.045$ & 0.88--0.89 & 0.88--0.89 & 0.64--0.65 \\
+\quad + age, BMI, sex & $0.966\pm0.040$ & $0.962\pm0.038$ & 0.90 & 0.87--0.90 & -- \\
+Age, BMI, sex only & $0.974\pm0.042$ & $0.976\pm0.037$ & 0.95--0.96 & 0.92--0.93 & -- \\
+\midrule
+\multicolumn{6}{@{}l}{\textit{Synthetic subjects, AUC (grid / NRBO)}} \\
+Site & First-order + GLCM & Deep & All three sets & & \\
+\midrule
+Feet & 0.968 / 0.969 & 0.953 / 0.955 & 0.968 / 0.970 & & \\
+Hands & 0.849 / 0.850 & 0.688 / 0.698 & 0.814 / 0.825 & & \\
+Face & 0.649 / 0.647 & 0.633 / 0.625 & 0.637 / 0.639 & & \\
+Tongue (no effect) & 0.498 / 0.491 & 0.550 / 0.548 & 0.514 / 0.531 & & \\
+Fused, all four sites & 0.978 / 0.979 & 0.915 / 0.941 & 0.955 / 0.972 & & \\
+Fused, without tongue & 0.980 / 0.979 & 0.930 / 0.946 & 0.965 / 0.975 & & \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+On synthetic subjects the sites ranked as the generator's effect sizes imply: feet (0.97), hands (0.85 with first-order and GLCM features, 0.69--0.70 with deep features), face (0.63--0.65) and tongue, which carries no diabetes effect by design, at chance (Table~\ref{tab:svm}). Fusing first-order and GLCM features from all sites raised the AUC over the feet alone by 0.010 (95\% CI 0.001--0.018, $p=0.03$; without the tongue 0.011, 0.004--0.019, $p=0.007$). With deep features, fusion was worse than the feet alone ($-0.039$ to $-0.009$, all $p<0.03$), because the principal-component blocks of weak sites added noise faster than signal. With all feature sets combined and NRBO tuning, the gain was $+0.001$ to $+0.005$ and not significant. SHAP attributed 71\% of the fused first-order and GLCM model's output to the feet, 24\% to the hands, 3\% to the face and 2\% to the tongue.
+
+For glucose, SVR on the face alone did not learn: the correlation between predicted and reference glucose was $-0.07$ to $-0.03$, and the MAE (\SI{34}{mg/dL}) equalled that of predicting the mean. The Clarke grid nevertheless placed 95\% of these predictions in zones A and B, because most reference values lay between 80 and \SI{150}{mg/dL}, where predicting the mean is rarely far wrong. Fusing all sites gave an MAE of \SI{26.8}{mg/dL} with grid-tuned SVR and \SI{25.2}{mg/dL} with NRBO-SVR (RMSE 42.1 and 39.1, MARD 20.0\% and 18.7\%, $r=0.56$ and 0.64), with 63.5\% of NRBO-SVR predictions in zone A and 97.4\% in zones A and B (Fig.~\ref{fig:clarke}). Adding age, BMI and sex changed the MAE by \SI{0.2}{mg/dL}. Glucose regression was the one task where NRBO improved on the grid.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.8\textwidth]{fig7_shap.png}
+\caption{SHAP values of the NRBO-SVM on plantar first-order and GLCM features plus clinical data (167 D1 subjects). \textit{mean\_}, mean of both feet; \textit{asym\_}, left--right difference.}
+\label{fig:shap}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.6\textwidth]{fig8_clarke.png}
+\caption{Clarke Error Grid of NRBO-SVR glucose predictions from all four sites (synthetic subjects).}
+\label{fig:clarke}
+\end{figure}
+
+\subsection{Where the model looks}
+\label{sec:res_cam}
+
+Grad-CAM placed most attention on the forefoot and arches and almost none on the heel (Fig.~\ref{fig:cam}). Relative to area, the forefoot received 1.61 times its share in control feet and 1.53 times in diabetic feet, the arches 1.11--1.25, the toes 0.75--0.88, and the heel 0.20. In diabetic feet the attention covered the warm band across the forefoot and midfoot, the region where the diabetic pattern differs most from the butterfly pattern of controls. Grad-CAM shows evidence for the predicted class only, so control maps were weak and patchy.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{fig5_gradcam.png}
+\caption{Grad-CAM on held-out D1 feet (v1). Top: temperature maps with age and model output. Bottom: attention overlay.}
+\label{fig:cam}
+\end{figure}
+
+\subsection{Calibration and robustness to acquisition errors}
+\label{sec:res_rob}
+
+Raw outputs were over-confident: their mean was 0.89 while the diabetic prevalence was 0.73 (ECE 0.157, Brier 0.138). Shifting the logit so that the validated threshold maps to 0.5 brought the ECE down to 0.031 (Brier 0.085), slightly better than Platt scaling (ECE 0.041, Brier 0.085). This calibration holds only at the D1 prevalence.
+
+The v1 model tolerated errors in absolute temperature well. Emissivity set anywhere from 0.94 to 0.99 changed at most 3\% of decisions. A \SI{\pm 2}{\celsius} change in room temperature or a \SI{\pm 0.5}{\celsius} calibration offset changed at most 6\%, and a \SI{1}{\celsius} offset or a \SI{4}{\celsius} warmer room changed 12\%. It was much more sensitive to noise and geometry. Sensor noise with an SD of \SI{0.05}{\celsius} flipped 12\% of decisions and \SI{0.1}{\celsius} flipped 18\% (AUC 0.83). Rescaling by 0.8--1.2 flipped 9--21\% and rotation by \ang{5}--\ang{15} flipped 9--18\%. D1 maps are smooth, and v1 had seen only flips and global offsets during training. The v2b model, trained with noise, rotation and scale augmentation, changed on average 4.6\% of decisions across nine perturbations of real feet (worst case 9\%), against 13.7\% (worst 21\%) for v1 (Fig.~\ref{fig:rob}). Under \SI{0.1}{\celsius} noise v2b flipped 3\% of decisions against 21\% for v1.
+
+For synthetic hands and face the picture reversed. In the generator the diabetic effects at these sites are absolute shifts of up to about \SI{1}{\celsius}, so a \SI{1}{\celsius} calibration offset resembles the disease signal. Under v2b, a \SI{+1}{\celsius} offset flipped 54\% of face decisions and a \SI{4}{\celsius} warmer room 27\%. v1 was barely affected because it hardly used these sites (clean AUC 0.58 for face and 0.65 for hands, against 0.63 and 0.81 for v2b).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{fig6_robustness.pdf}
+\caption{Decisions changed by simulated acquisition errors on 34 held-out D1 subjects, v1 versus v2b.}
+\label{fig:rob}
+\end{figure}
+
+%% ---------------------------------------------------------------------------
+\section{Discussion}
+\label{sec:discussion}
+
+\subsection{What the Plantar Thermogram Database can show}
+
+Two problems lie between the high accuracies reported on D1 and a usable screen. The first is easy to fix. Augmented copies of the database must be split by subject, and evaluation should use original images only. Under an image-level split our own model looked about as good as published ones (90\% accuracy). Under a subject-level split, its specificity at the default threshold was 0.47.
+
+The second problem cannot be fixed by analysis alone. In D1, diabetes status and age are almost perfectly aligned. Every model family we tried, from angiosome means to fine-tuned and frozen deep features, reached about the same AUC (0.92--0.96 for feet) and about the same AUC beyond age (0.45--0.67, with wide intervals that include 0.5). Removing age information from the image representation by adversarial training lowered the AUC and left nothing measurable beyond age. Larger networks and more epochs did not change this. A model this cohort can train has no way to learn a diabetes effect separately from an age effect, because the cohort contains almost no young diabetic subjects and no old controls. The earlier D1 studies we reviewed do not discuss this confound \citep{CruzVega2020,Khandakar2021,Khandakar2022}. Their results should be read as separation of older diabetic from younger healthy feet until they are repeated on age-matched data.
+
+These results do not rule out a diabetes signal in plantar thermograms. Within each class we found no association between age and mean plantar temperature, which argues against a simple age-driven warming of the sole across the range in D1. The controls also show the regular butterfly pattern described in \citep{Nagase2011}, and the diabetic feet show the warmer, flatter distribution described in \citep{Renero2017}. Neuropathy and altered skin perfusion give a physiological reason to expect such differences \citep{Bagavathiappan2010,Balbinot2012}. In this cohort, however, that evidence cannot be separated from age, so a performance figure from D1 alone does not show a diagnostic signal.
+
+\subsection{Thermal patterns the model used}
+
+The attention maps match the physiology. The model concentrated on the forefoot and arches, where the D1 calibration subjects showed the largest difference between groups. It ignored the heel, where the two groups differed least (Fig.~\ref{fig:phys}a). Synthetic feet built with the measured regional pattern transferred to real feet nearly as well as real training data, which suggests that a small set of regional temperature differences captures most of what separates the two groups in D1. Inter-foot asymmetry was the encoded effect that helped the CNN most. This fits clinical practice, where a left--right difference above about \SI{2.2}{\celsius} is a common alarm threshold for inflammation \citep{Armstrong2007,Lavery2007}. In D1 the asymmetry was smaller than in the cohort of \citep{Alwashmi2025}, so effect sizes do not transfer directly between cameras and protocols.
+
+\subsection{Synthetic thermograms}
+
+A parametric generator has one advantage over a learned one: every assumption can be read, cited and switched off. The ablation showed that synthetic feet improved and stabilised training mainly by adding thermal images of foot shape. Feet with no class signal gave most of the benefit, and the calibrated effects added a small, non-significant gain. Synthetic data should therefore be described as regularisation unless an ablation shows otherwise \citep{Chen2021Synthetic}. When the real data were single feet and the synthetic feet came from a simplified model, synthetic data reduced performance. We kept synthetic subjects out of every test set, and we report no performance for hands, face or tongue on real patients. For those sites the network has been trained and checked on synthetic data only.
+
+\subsection{Feature-based classifiers and multi-site fusion}
+
+The feature-based pipelines used in earlier thermography studies \citep{Thirunavukkarasu2024,Wu2025} reached the same ceiling as the CNN on D1 and fell to the same level once age was removed. Hand-crafted texture did not uncover a signal that the CNN had missed. SHAP and LIME made the age dependence directly visible, which image-only Grad-CAM maps cannot show. NRBO tuning found different hyperparameters but not better classifiers. A small grid inside nested cross-validation is enough, and gains reported for metaheuristic tuning should be checked against one. On synthetic data, fusion helped only when the features of weak sites were compact; adding high-dimensional deep features from sites with little signal cost accuracy. A multi-site screen therefore needs either per-site evidence that a site carries signal or a fusion rule that can down-weight a site, such as the attention pooling of our network. Finally, Clarke zones A and B should not be quoted alone for non-invasive glucose estimates in mostly normoglycaemic samples: a model that predicts the mean already places about 95\% of its outputs there, so MAE, MARD, correlation and zone A carry the information.
+
+\subsection{Implications for image acquisition}
+
+The robustness tests point to which acquisition settings matter. For pattern-based plantar models, emissivity settings, small calibration offsets and room temperatures within \SI{\pm 2}{\celsius} of the reference changed few decisions, while noise, distance and rotation changed many. A fixed protocol (camera distance, sole facing the camera, one foot per image, no warm clothing touching the foot) and training-time augmentation dealt with the latter. For hands and face, where the expected disease effect is an absolute shift of under \SI{1}{\celsius}, the camera needs calibration against a reference source, and room temperature needs to be controlled and recorded. No model can be made insensitive to an offset that is the same size as the signal it is looking for. The FLIR files we examined stored the camera's factory defaults for emissivity, distance, humidity and air temperature. Unless these fields are set or measured at each session they carry no information.
+
+To make these conditions part of every record, we built a low-cost acquisition-condition logger for future data collection. An ESP32 microcontroller reads room air temperature and relative humidity (DHT22 sensor) and the camera-to-subject distance (HC-SR04 ultrasonic sensor), and can read body weight from a load cell. Age, sex and height are entered by the operator, and BMI is derived from height and weight. The logger sends these values over Bluetooth Low Energy, or over WiFi when Bluetooth is unavailable, to a web interface. The interface attaches them to the thermal images of the session, runs the missing-site model and stores the result together with the acquisition conditions. Emissivity is a property of the skin rather than of the room, so the logger does not measure it; it is fixed in the camera at 0.98. The logger was built after the analyses reported here. It was not used for any data in this study, and we make no claim that it improves accuracy. Its purpose is to remove the unrecorded acquisition variables identified above from future cohorts, which matters most for hands and face, where a \SI{1}{\celsius} error is as large as the expected disease effect.
+
+\subsection{Limitations}
+
+All real evaluation rests on 67 subjects with 18 controls, so the confidence intervals are wide. The decision thresholds were chosen on inner-validation sets of about 20 subjects and are noisy. D1 contains feet only, and the hand, face and tongue branches are untested on real patients. The generator's effect sizes for those sites are partly assumptions, and the tongue literature conflicts on the direction of the effect. Twenty-seven D1 diabetic subjects had no recorded BMI. We imputed it from the matched NHANES person; BMI alone scored 0.788 with these values and 0.798 with median imputation, so the effect was negligible. The glucose output was trained on NHANES-matched values and says nothing about the subjects' own glucose. Calibration of the risk score is valid only at the D1 prevalence of 73\%. Finally, the robustness tests simulate camera errors on D1 maps and do not replace a test on images taken with a different camera.
+
+%% ---------------------------------------------------------------------------
+\section{Conclusions}
+\label{sec:conclusions}
+
+On the public Plantar Thermogram Database, a subject-level evaluation gave an AUC of about 0.93 from two single-foot thermograms and 0.97 with basic clinical data. Age alone gave 0.99, and image scores were close to chance once age was removed, for every model family we tried. Literature-calibrated synthetic thermograms mainly regularised training. Augmentation with sensor noise and geometric changes made the plantar model far less sensitive to acquisition errors. Texture features with support vector machines, tuned by grid search or by NRBO, did not exceed the CNN, and multi-site fusion helped only modestly and only with compact features. A missing-site network can take any subset of foot, hand, face and tongue images, but only the feet have been checked on real people. Testing whether plantar or multi-site thermography detects type~2 diabetes beyond age will need an age-matched cohort with radiometric images, measured acquisition conditions and laboratory HbA1c.
+
+%% ---------------------------------------------------------------------------
+\section*{CRediT authorship contribution statement}
+% Edit to reflect the actual contributions.
+\textbf{Anshum Singla:} Conceptualization, Methodology, Software, Formal analysis, Data curation, Visualization, Writing -- original draft.
+\textbf{Shubham Goyal:} Software, Investigation, Writing -- review \& editing.
+\textbf{Akshat Sarin:} Software, Investigation, Writing -- review \& editing.
+\textbf{Preet Kanwar Singh:} Investigation, Writing -- review \& editing.
+\textbf{Simranjit Kaur:} Supervision, Writing -- review \& editing.
+\textbf{Harpreet Singh:} Supervision, Conceptualization, Writing -- review \& editing.
+
+\section*{Declaration of competing interest}
+The authors declare that they have no known competing financial interests or personal relationships that could have appeared to influence the work reported in this paper.
+
+\section*{Funding}
+This research did not receive any specific grant from funding agencies in the public, commercial, or not-for-profit sectors.
+
+\section*{Ethics statement}
+This study used only publicly available, de-identified data (the Plantar Thermogram Database, NHANES and the PhysioNet facial temperature database), each collected by its original investigators under their own ethical approvals. No new data were collected from human participants for the analyses reported here.
+
+\section*{Data availability}
+The Plantar Thermogram Database is available from IEEE DataPort (\url{https://doi.org/10.21227/tm4t-9n15}), NHANES from the U.S. Centers for Disease Control and Prevention, and the facial temperature data from PhysioNet (\url{https://doi.org/10.13026/3bhc-9065}). The generator configuration, training and evaluation code are available from the corresponding author on reasonable request. % Replace with a repository link if the code is released.
+
+\section*{Declaration of generative AI and AI-assisted technologies in the writing process}
+% Required by Elsevier. Confirm the tool name and purpose before submission.
+During the preparation of this work the authors used Claude (Anthropic) in order to assist with analysis code and language editing. After using this tool, the authors reviewed and edited the content as needed and take full responsibility for the content of the publication.
+
+\section*{Acknowledgements}
+The authors thank the creators of the Plantar Thermogram Database, the NHANES program and the PhysioNet facial temperature database for making their data public, and the Department of Computer Science and Engineering, Thapar Institute of Engineering and Technology, for support.
+
+\bibliographystyle{elsarticle-num}
+\bibliography{references}
+
+\end{document}

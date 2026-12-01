@@ -67,21 +67,16 @@ def load_image(path, site):
     return temp, mask
 
 
-def main():
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--feet", nargs="+", help="v2: 1-2 single-foot photos; v1: one two-foot image")
-    for s in ("hands", "face", "tongue"):
-        ap.add_argument(f"--{s}", help=f"{s} thermal image (.jpg FLIR radiometric or .npy deg C)")
-    ap.add_argument("--age", type=float)
-    ap.add_argument("--bmi", type=float)
-    ap.add_argument("--sex", choices=["M", "F"])
-    ap.add_argument("--atm", type=float, help="room temperature C")
-    ap.add_argument("--humidity", type=float)
-    ap.add_argument("--distance", type=float)
-    ap.add_argument("--checkpoint", default=str(DEFAULT_CKPT))
-    a = ap.parse_args()
+def run_predict(feet=None, hands=None, face=None, tongue=None, age=None, bmi=None, sex=None, atm=None,
+                humidity=None, distance=None, checkpoint=None, return_inputs=False):
+    """Same as the CLI, as a function (used by webapp/server.py). Paths for images; returns the result dict.
+    With return_inputs=True also returns {site: preprocessed deg-C-normalised array} = what the model saw."""
+    from types import SimpleNamespace
+    checkpoint = str(checkpoint or DEFAULT_CKPT)
+    a = SimpleNamespace(feet=feet, hands=hands, face=face, tongue=tongue, age=age, bmi=bmi, sex=sex, atm=atm,
+                        humidity=humidity, distance=distance)
 
-    ck_meta = torch.load(a.checkpoint, map_location="cpu", weights_only=False)["meta"]
+    ck_meta = torch.load(checkpoint, map_location="cpu", weights_only=False)["meta"]
     v2 = ck_meta.get("version") == 2
     if v2:
         import src.multisite_v2 as M
@@ -107,7 +102,7 @@ def main():
         imgs = torch.zeros(1, len(sites), 1, 240, 320)
         present = torch.zeros(1, len(sites), dtype=torch.bool)
         if a.feet and len(a.feet) > 1:
-            ap.error("model v1 takes one two-foot image for --feet")
+            raise ValueError("model v1 takes one two-foot image for feet")
         for k, s in enumerate(sites):
             v = (a.feet or [None])[0] if s == "feet" else getattr(a, s)
             if v:
@@ -119,9 +114,9 @@ def main():
     tab_present = torch.tensor([tab is not None])
     tab = torch.from_numpy(tab)[None] if tab is not None else torch.zeros(1, len(TAB_COLS))
     if not present.any() and not tab_present.any():
-        ap.error("give at least one image or --age and --bmi")
+        raise ValueError("give at least one image, or age and BMI")
 
-    model, meta = load_fn(a.checkpoint)
+    model, meta = load_fn(checkpoint)
     with torch.no_grad():
         logit, reg, aux, w = model(imgs, present, tab, tab_present)
     used = [s for k, s in enumerate(sites) if present[0, k]]
@@ -130,8 +125,11 @@ def main():
     if v2:
         n_feet = sum(s.startswith("foot") for s in used)
         only_feet = n_feet == len(used) and n_feet > 0
-        key = ("two_feet+tabular" if n_feet == 2 and has_tab else "two_feet" if n_feet == 2 and not has_tab else
-               "one_foot" if n_feet == 1 and not has_tab else None) if only_feet else ("tabular_only" if not used else None)
+        key = ("two_feet+tabular" if n_feet == 2 and has_tab else "two_feet" if n_feet == 2 else
+               "one_foot+tabular" if n_feet == 1 and has_tab else "one_foot" if n_feet == 1 else None) \
+            if only_feet else ("tabular_only" if not used else None)
+        if key and key not in meta.get("thresholds", {}):  # older checkpoint without this operating point
+            key = None
     else:
         key = ("feet+tabular" if has_tab else "feet_only") if used == ["feet"] else "tabular_only" if not used else None
     thresholds = meta.get("thresholds", {})
@@ -160,6 +158,30 @@ def main():
         "note": "Research prototype. Real validation exists only for feet (D1, cross-validated); hands/face/tongue "
                 "are trained on synthetic data; glucose output is not validated on real patients. Not for clinical use.",
     }
+    if return_inputs:
+        seen = {s: imgs[0, k, 0].numpy() for k, s in enumerate(sites) if present[0, k]}
+        return result, seen
+    return result
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--feet", nargs="+", help="v2: 1-2 single-foot photos; v1: one two-foot image")
+    for s in ("hands", "face", "tongue"):
+        ap.add_argument(f"--{s}", help=f"{s} thermal image (.jpg FLIR radiometric or .npy deg C)")
+    ap.add_argument("--age", type=float)
+    ap.add_argument("--bmi", type=float)
+    ap.add_argument("--sex", choices=["M", "F"])
+    ap.add_argument("--atm", type=float, help="room temperature C")
+    ap.add_argument("--humidity", type=float)
+    ap.add_argument("--distance", type=float)
+    ap.add_argument("--checkpoint", default=str(DEFAULT_CKPT))
+    a = ap.parse_args()
+    try:
+        result = run_predict(a.feet, a.hands, a.face, a.tongue, a.age, a.bmi, a.sex, a.atm, a.humidity,
+                             a.distance, a.checkpoint)
+    except ValueError as e:
+        ap.error(str(e))
     print(json.dumps(result, indent=2))
 
 

@@ -113,6 +113,20 @@ Foot photos: one foot per photo, sole facing the camera; the foot is masked and 
 and its cross-validated performance, the sites used and missing, and the attention weight of each photo. Combinations
 without real-patient validation are labelled as such.
 
+## Web app (showcase + clinical interface)
+
+```bash
+"data collection/.venv/Scripts/python.exe" webapp/server.py        # http://localhost:8000 (Chrome/Edge)
+"data collection/.venv/Scripts/python.exe" webapp/server.py --lan  # also reachable from a phone on the same WiFi
+```
+
+The site is a single page with three views:
+- **New test**: upload images or pick a D1 demo subject; clinical data typed in or read from the ESP32 (Bluetooth LE or WiFi).
+- **Results**: risk gauge, validated performance, and the images as the model saw them.
+- **History**: past runs with patient ID and notes, plus CSV export.
+
+ESP32 firmware: `webapp/esp32/t2d_clinical/`. See `webapp/README.md` for wiring and setup.
+
 ## Scripts in `model/src/`
 
 | script | purpose |

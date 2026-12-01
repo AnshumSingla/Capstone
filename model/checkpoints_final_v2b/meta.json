@@ -25,7 +25,8 @@
     "one_foot": 0.8479094505310059,
     "two_feet": 0.8410542607307434,
     "two_feet+tabular": 0.8528536558151245,
-    "tabular_only": 0.25311949849128723
+    "tabular_only": 0.25311949849128723,
+    "one_foot+tabular": 0.31815198063850403
   },
   "inner_val_feet_auc": 0.8622222222222222,
   "expected_performance_cv": {
@@ -52,6 +53,15 @@
       "auc_sd": 0.072,
       "sens": 0.95,
       "spec": 0.83
+    },
+    "one_foot+tabular": {
+      "auc": 0.984,
+      "auc_sd": 0.042,
+      "sens": 0.92,
+      "spec": 0.89
     }
+  },
+  "expected_performance_cv_source": {
+    "one_foot+tabular": "model\\checkpoints_cv_multisite_v2c\\cv_report.json"
   }
 }

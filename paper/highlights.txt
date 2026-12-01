@@ -1,0 +1,7 @@
+Highlights
+
+- Image-level splits of an augmented plantar database put the test foot in training
+- Subject-level AUC from two plantar thermograms was 0.93; age alone gave 0.99
+- Once age was regressed out, image scores were close to chance for all models
+- Synthetic feet helped mainly as extra images, with or without disease effects
+- Training with augmentation cut noise-induced decision changes from 21% to 3%

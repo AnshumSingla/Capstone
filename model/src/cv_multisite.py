@@ -42,7 +42,8 @@ SITES, MultiSiteDataset, MultiSiteNet, modality_dropout = _ms.SITES, _ms.MultiSi
 
 DATASET = CAPSTONE / "dataset_builder" / "data" / "unified"
 if V2:
-    INPUTS = {"one_foot": (("foot1",), False), "two_feet": (("foot1", "foot2"), False),
+    INPUTS = {"one_foot": (("foot1",), False), "one_foot+tabular": (("foot1",), True),
+              "two_feet": (("foot1", "foot2"), False),
               "two_feet+tabular": (("foot1", "foot2"), True), "tabular_only": ((), True)}
     FEET = "two_feet"
 else:
