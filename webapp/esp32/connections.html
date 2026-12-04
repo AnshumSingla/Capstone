@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ESP32 Hardware Connections — I2C Sensor Array</title>
+  <title>ESP32 Hardware Connections — I2C Sensors &amp; ST7735 TFT</title>
   <style>
     :root {
       --bg: #f6f8fb;
@@ -19,6 +19,8 @@
       --sda-bg: #eff8ff;
       --scl: #d97706;
       --scl-bg: #fffaeb;
+      --spi: #7c3aed;
+      --spi-bg: #f5f3ff;
       --accent: #0f766e;
     }
 
@@ -174,6 +176,9 @@
     .pin-scl { color: var(--scl); background: var(--scl-bg); }
     .pin-scl::before { background: var(--scl); }
 
+    .pin-spi { color: var(--spi); background: var(--spi-bg); }
+    .pin-spi::before { background: var(--spi); }
+
     .diagram-card {
       padding: 18px;
       display: flex;
@@ -251,8 +256,8 @@
   <div class="container">
     <header>
       <span class="eyebrow">Hardware Wiring Reference</span>
-      <h1>ESP32 Shared I2C Sensor Connections</h1>
-      <p class="subtitle">All four modules share the same 3.3V power rail, ground, and default ESP32 I2C bus (GPIO 21 SDA / GPIO 22 SCL).</p>
+      <h1>ESP32 Sensor &amp; Display Connections</h1>
+      <p class="subtitle">Four I2C sensors share the 3.3V power rail and GPIO 21 (SDA) / GPIO 22 (SCL) bus, plus an Adafruit ST7735 1.8" TFT display over SPI.</p>
     </header>
 
     <h2 class="section-title"><span class="section-num">1</span> Shared ESP32 Bus &amp; Power</h2>
@@ -293,6 +298,11 @@ flowchart LR
     ESP_GND["GND"]
     ESP_SDA["GPIO 21 (SDA)"]
     ESP_SCL["GPIO 22 (SCL)"]
+    ESP_SCK["GPIO 18 (SCK / CLK)"]
+    ESP_MOSI["GPIO 23 (SDA / MOSI)"]
+    ESP_DC["GPIO 25 (A0 / DC)"]
+    ESP_RST["GPIO 26 (RESET / RST)"]
+    ESP_CS["GPIO 5 (CS)"]
   end
 
   subgraph BME280["1. BME280 (Temp / Humidity / Pressure)"]
@@ -323,15 +333,29 @@ flowchart LR
     RTC_SCL["SCL"]
   end
 
+  subgraph ST7735["5. TFT Display - Adafruit ST7735 (SPI)"]
+    TFT_LED["LED"]
+    TFT_VCC["VCC"]
+    TFT_GND["GND"]
+    TFT_SCK["SCK / CLK"]
+    TFT_MOSI["SDA / MOSI"]
+    TFT_DC["A0 / DC"]
+    TFT_RST["RESET / RST"]
+    TFT_CS["CS"]
+  end
+
   ESP_VCC -->|"3.3V"| BME_VCC
   ESP_VCC -->|"3.3V"| VL_VIN
   ESP_VCC -->|"3.3V"| BH_VCC
   ESP_VCC -->|"3.3V"| RTC_VCC
+  ESP_VCC -->|"3.3V"| TFT_LED
+  ESP_VCC -->|"3.3V"| TFT_VCC
 
   ESP_GND -->|"GND"| BME_GND
   ESP_GND -->|"GND"| VL_GND
   ESP_GND -->|"GND"| BH_GND
   ESP_GND -->|"GND"| RTC_GND
+  ESP_GND -->|"GND"| TFT_GND
 
   ESP_SDA -->|"SDA"| BME_SDA
   ESP_SDA -->|"SDA"| VL_SDA
@@ -343,14 +367,21 @@ flowchart LR
   ESP_SCL -->|"SCL"| BH_SCL
   ESP_SCL -->|"SCL"| RTC_SCL
 
-  linkStyle 0,1,2,3 stroke:#d92d20,stroke-width:2px
-  linkStyle 4,5,6,7 stroke:#344054,stroke-width:2px
-  linkStyle 8,9,10,11 stroke:#1570ef,stroke-width:2px
-  linkStyle 12,13,14,15 stroke:#d97706,stroke-width:2px
+  ESP_SCK -->|"SCK"| TFT_SCK
+  ESP_MOSI -->|"MOSI"| TFT_MOSI
+  ESP_DC -->|"DC"| TFT_DC
+  ESP_RST -->|"RST"| TFT_RST
+  ESP_CS -->|"CS"| TFT_CS
+
+  linkStyle 0,1,2,3,4,5 stroke:#d92d20,stroke-width:2px
+  linkStyle 6,7,8,9,10 stroke:#344054,stroke-width:2px
+  linkStyle 11,12,13,14 stroke:#1570ef,stroke-width:2px
+  linkStyle 15,16,17,18 stroke:#d97706,stroke-width:2px
+  linkStyle 19,20,21,22,23 stroke:#7c3aed,stroke-width:2px
       </pre>
     </div>
 
-    <h2 class="section-title"><span class="section-num">2</span> Individual Sensor Connections</h2>
+    <h2 class="section-title"><span class="section-num">2</span> Individual Module Connections</h2>
     <div class="sensor-grid">
       <!-- 1. BME280 -->
       <div class="card">
@@ -468,6 +499,40 @@ flowchart LR
             <tr><td><code>GND</code></td><td><span class="pin pin-gnd">GND</span></td></tr>
             <tr><td><code>SDA</code></td><td><span class="pin pin-sda">GPIO 21</span></td></tr>
             <tr><td><code>SCL</code></td><td><span class="pin pin-scl">GPIO 22</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- 5. TFT Display – Adafruit ST7735 -->
+      <div class="card" style="grid-column: 1 / -1;">
+        <div class="sensor-header">
+          <img
+            class="sensor-thumb"
+            src="https://images.openai.com/static-rsc-4/ruzJpsGah5Ez9A8kBLzymn88Ll2LUyJ4yshxx3t1OeBr8diTdjMkXrsiUtnV3CdkWBjVQlTqbdcZoRIttCprdLjwP686QjKqWxeud4tSUegWoJRy7-F6waXsSQFI0iPRr85Hj3oWOe0CrNECRQ2U5uSuiEJyS2V_6ehn4QO-w44?purpose=inline"
+            alt="Adafruit ST7735 1.8 inch Color TFT LCD Display"
+            onerror="this.style.display='none'"
+          />
+          <div>
+            <h3 class="sensor-name">5. TFT Display – Adafruit ST7735</h3>
+            <p class="sensor-role">1.8&quot; Color TFT LCD Display (SPI)</p>
+          </div>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Display Pin</th>
+              <th>ESP32 Pin</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><code>LED</code></td><td><span class="pin pin-vcc">3.3V</span></td></tr>
+            <tr><td><code>VCC</code></td><td><span class="pin pin-vcc">3.3V</span></td></tr>
+            <tr><td><code>GND</code></td><td><span class="pin pin-gnd">GND</span></td></tr>
+            <tr><td><code>SCK / CLK</code></td><td><span class="pin pin-spi">GPIO 18</span></td></tr>
+            <tr><td><code>SDA / MOSI</code></td><td><span class="pin pin-spi">GPIO 23</span></td></tr>
+            <tr><td><code>A0 / DC</code></td><td><span class="pin pin-spi">GPIO 25</span></td></tr>
+            <tr><td><code>RESET / RST</code></td><td><span class="pin pin-spi">GPIO 26</span></td></tr>
+            <tr><td><code>CS</code></td><td><span class="pin pin-spi">GPIO 5</span></td></tr>
           </tbody>
         </table>
       </div>
