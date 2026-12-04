@@ -25,19 +25,27 @@
 
 \title{An attention-based missing-site deep learning framework for thermographic screening of type~2 diabetes}
 
-\author{Anshum Singla\corref{cor1}}
-\ead{[corresponding author e-mail]}
-\author{Shubham Goyal}
-\author{Akshat Sarin}
-\author{Preet Kanwar Singh}
-\author{Simranjit Kaur}
-\author{Harpreet Singh}
+\author[tiet]{Anshum Singla}
+\author[tiet]{Preet Kanwar Singh}
+\author[tiet]{Simranjit Kaur}
+\author[tiet]{Harpreet Singh\corref{cor1}}
+\ead{harpreet.s@thapar.edu}
+\author[pgi]{Madhu Gupta}
+\author[pgiendo]{Sanjay Kumar Bhadada}
 
 \cortext[cor1]{Corresponding author.}
-\affiliation{organization={Department of Computer Science and Engineering, Thapar Institute of Engineering and Technology},
+\affiliation[tiet]{organization={Department of Computer Science and Engineering, Thapar Institute of Engineering and Technology},
             city={Patiala},
             postcode={147004},
             state={Punjab},
+            country={India}}
+\affiliation[pgi]{organization={Department of Community Medicine and School of Public Health, Postgraduate Institute of Medical Education and Research (PGIMER)},
+            city={Chandigarh},
+            postcode={160012},
+            country={India}}
+\affiliation[pgiendo]{organization={Department of Endocrinology, Postgraduate Institute of Medical Education and Research (PGIMER)},
+            city={Chandigarh},
+            postcode={160012},
             country={India}}
 
 \begin{abstract}
@@ -172,7 +180,7 @@ The loss was class-weighted binary cross-entropy for the diabetes head, plus 0.3
 \begin{figure}[t]
 \centering
 \includegraphics[width=\textwidth]{fig2_model.png}
-\caption{Proposed missing-site network. Present thermograms share one encoder; attention pooling skips missing sites (here the tongue), and clinical data are optional. Attention weights are illustrative.}
+\caption{Proposed missing-site network. Present thermograms share one encoder; attention pooling skips missing sites (here the face), and clinical data are optional. Input thermograms are examples from one volunteer, taken with a FLIR camera and shown in \si{\celsius} with the background masked; hand and tongue branches were trained on synthetic data. Attention weights are illustrative.}
 \label{fig:model}
 \end{figure}
 
@@ -422,13 +430,13 @@ On the public Plantar Thermogram Database, a subject-level evaluation gave an AU
 
 %% ---------------------------------------------------------------------------
 \section*{CRediT authorship contribution statement}
-% Edit to reflect the actual contributions.
-\textbf{Anshum Singla:} Conceptualization, Methodology, Software, Formal analysis, Data curation, Visualization, Writing -- original draft.
-\textbf{Shubham Goyal:} Software, Investigation, Writing -- review \& editing.
-\textbf{Akshat Sarin:} Software, Investigation, Writing -- review \& editing.
-\textbf{Preet Kanwar Singh:} Investigation, Writing -- review \& editing.
-\textbf{Simranjit Kaur:} Supervision, Writing -- review \& editing.
-\textbf{Harpreet Singh:} Supervision, Conceptualization, Writing -- review \& editing.
+% Roles from the 14-role CRediT taxonomy; brackets give the specific contribution. Confirm with all authors before submission.
+\textbf{Anshum Singla:} Conceptualization, Methodology, Software, Formal analysis, Investigation, Data curation, Validation, Visualization, Writing -- original draft.
+\textbf{Preet Kanwar Singh:} Resources (thermal imaging hardware device), Writing -- review \& editing.
+\textbf{Simranjit Kaur:} Supervision, Methodology, Writing -- review \& editing.
+\textbf{Harpreet Singh:} Conceptualization, Supervision, Project administration, Writing -- review \& editing.
+\textbf{Madhu Gupta:} Validation.
+\textbf{Sanjay Kumar Bhadada:} Validation.
 
 \section*{Declaration of competing interest}
 The authors declare that they have no known competing financial interests or personal relationships that could have appeared to influence the work reported in this paper.
@@ -437,7 +445,7 @@ The authors declare that they have no known competing financial interests or per
 This research did not receive any specific grant from funding agencies in the public, commercial, or not-for-profit sectors.
 
 \section*{Ethics statement}
-This study used only publicly available, de-identified data (the Plantar Thermogram Database, NHANES and the PhysioNet facial temperature database), each collected by its original investigators under their own ethical approvals. No new data were collected from human participants for the analyses reported here.
+This study used only publicly available, de-identified data (the Plantar Thermogram Database, NHANES and the PhysioNet facial temperature database), each collected by its original investigators under their own ethical approvals. No new data were collected from human participants for the analyses reported here. The example thermograms in Fig.~\ref{fig:model} were taken from one adult volunteer [with written informed consent; add approving committee and reference number if applicable], show no identifiable features, and were not used in any analysis. % CONFIRM: consent wording before submission.
 
 \section*{Data availability}
 The Plantar Thermogram Database is available from IEEE DataPort (\url{https://doi.org/10.21227/tm4t-9n15}), NHANES from the U.S. Centers for Disease Control and Prevention, and the facial temperature data from PhysioNet (\url{https://doi.org/10.13026/3bhc-9065}). The generator configuration, training and evaluation code are available from the corresponding author on reasonable request. % Replace with a repository link if the code is released.

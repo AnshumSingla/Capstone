@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ESP32 Hardware Connections — I2C Sensor Array</title>
+  <style>
+    :root {
+      --bg: #f6f8fb;
+      --surface: #ffffff;
+      --border: #dfe5ef;
+      --text: #162032;
+      --muted: #5a677d;
+      --vcc: #d92d20;
+      --vcc-bg: #fef3f2;
+      --gnd: #344054;
+      --gnd-bg: #f2f4f7;
+      --sda: #1570ef;
+      --sda-bg: #eff8ff;
+      --scl: #d97706;
+      --scl-bg: #fffaeb;
+      --accent: #0f766e;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 32px 20px 56px;
+    }
+
+    .container {
+      max-width: 1080px;
+      margin: 0 auto;
+    }
+
+    header {
+      margin-bottom: 28px;
+    }
+
+    .eyebrow {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent);
+      background: #e6f4f1;
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+
+    h1 {
+      margin: 0 0 6px;
+      font-size: 28px;
+      font-weight: 750;
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      font-size: 15px;
+    }
+
+    .section-title {
+      font-size: 18px;
+      font-weight: 700;
+      margin: 30px 0 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .section-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 26px;
+      height: 26px;
+      border-radius: 7px;
+      background: var(--text);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: 0 1px 3px rgba(16, 24, 40, 0.04);
+      overflow: hidden;
+    }
+
+    .diagram-card {
+      margin-top: 18px;
+      padding: 20px;
+      overflow-x: auto;
+    }
+
+    .diagram-card .mermaid {
+      margin: 0;
+      display: flex;
+      justify-content: center;
+    }
+
+    .diagram-card svg {
+      max-width: 100%;
+      height: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 11px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      background: #fafbfd;
+      font-weight: 700;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    .pin {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 13px;
+      font-weight: 650;
+      padding: 3px 9px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+
+    .pin::before {
+      content: "";
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .pin-vcc { color: var(--vcc); background: var(--vcc-bg); }
+    .pin-vcc::before { background: var(--vcc); }
+
+    .pin-gnd { color: var(--gnd); background: var(--gnd-bg); }
+    .pin-gnd::before { background: var(--gnd); }
+
+    .pin-sda { color: var(--sda); background: var(--sda-bg); }
+    .pin-sda::before { background: var(--sda); }
+
+    .pin-scl { color: var(--scl); background: var(--scl-bg); }
+    .pin-scl::before { background: var(--scl); }
+
+    .diagram-card {
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .diagram-card svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .sensor-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    @media (max-width: 760px) {
+      .sensor-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .sensor-header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 16px 18px;
+      border-bottom: 1px solid var(--border);
+      background: #fafbfd;
+    }
+
+    .sensor-thumb {
+      width: 64px;
+      height: 64px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #fff;
+      object-fit: contain;
+      padding: 4px;
+      flex-shrink: 0;
+    }
+
+    .sensor-name {
+      margin: 0 0 2px;
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .sensor-role {
+      margin: 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .note {
+      margin-top: 22px;
+      padding: 14px 16px;
+      border-radius: 10px;
+      background: #eff8ff;
+      border: 1px solid #cce3ff;
+      color: #1849a9;
+      font-size: 13.5px;
+    }
+
+    @media print {
+      body { background: #fff; padding: 12px; }
+      .card { box-shadow: none; break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <span class="eyebrow">Hardware Wiring Reference</span>
+      <h1>ESP32 Shared I2C Sensor Connections</h1>
+      <p class="subtitle">All four modules share the same 3.3V power rail, ground, and default ESP32 I2C bus (GPIO 21 SDA / GPIO 22 SCL).</p>
+    </header>
+
+    <h2 class="section-title"><span class="section-num">1</span> Shared ESP32 Bus &amp; Power</h2>
+    <div class="card">
+      <table>
+        <thead>
+          <tr>
+            <th>ESP32 Pin</th>
+            <th>Connection</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="pin pin-sda">GPIO 21</span></td>
+            <td><strong>SDA</strong> — all four modules</td>
+          </tr>
+          <tr>
+            <td><span class="pin pin-scl">GPIO 22</span></td>
+            <td><strong>SCL</strong> — all four modules</td>
+          </tr>
+          <tr>
+            <td><span class="pin pin-vcc">3V3</span></td>
+            <td><strong>VCC / VIN</strong> — all four modules</td>
+          </tr>
+          <tr>
+            <td><span class="pin pin-gnd">GND</span></td>
+            <td><strong>GND</strong> — all four modules</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card diagram-card">
+      <pre class="mermaid">
+flowchart LR
+  subgraph ESP32["ESP32 DevKit"]
+    ESP_VCC["3V3"]
+    ESP_GND["GND"]
+    ESP_SDA["GPIO 21 (SDA)"]
+    ESP_SCL["GPIO 22 (SCL)"]
+  end
+
+  subgraph BME280["1. BME280 (Temp / Humidity / Pressure)"]
+    BME_VCC["VIN/VCC"]
+    BME_GND["GND"]
+    BME_SDA["SDA"]
+    BME_SCL["SCL"]
+  end
+
+  subgraph VL53L0X["2. VL53L0X (ToF Distance)"]
+    VL_VIN["VIN"]
+    VL_GND["GND"]
+    VL_SDA["SDA"]
+    VL_SCL["SCL"]
+  end
+
+  subgraph BH1750["3. BH1750 (Ambient Light)"]
+    BH_VCC["VCC"]
+    BH_GND["GND"]
+    BH_SDA["SDA"]
+    BH_SCL["SCL"]
+  end
+
+  subgraph DS3231["4. DS3231 RTC (Real-Time Clock)"]
+    RTC_VCC["VCC"]
+    RTC_GND["GND"]
+    RTC_SDA["SDA"]
+    RTC_SCL["SCL"]
+  end
+
+  ESP_VCC -->|"3.3V"| BME_VCC
+  ESP_VCC -->|"3.3V"| VL_VIN
+  ESP_VCC -->|"3.3V"| BH_VCC
+  ESP_VCC -->|"3.3V"| RTC_VCC
+
+  ESP_GND -->|"GND"| BME_GND
+  ESP_GND -->|"GND"| VL_GND
+  ESP_GND -->|"GND"| BH_GND
+  ESP_GND -->|"GND"| RTC_GND
+
+  ESP_SDA -->|"SDA"| BME_SDA
+  ESP_SDA -->|"SDA"| VL_SDA
+  ESP_SDA -->|"SDA"| BH_SDA
+  ESP_SDA -->|"SDA"| RTC_SDA
+
+  ESP_SCL -->|"SCL"| BME_SCL
+  ESP_SCL -->|"SCL"| VL_SCL
+  ESP_SCL -->|"SCL"| BH_SCL
+  ESP_SCL -->|"SCL"| RTC_SCL
+
+  linkStyle 0,1,2,3 stroke:#d92d20,stroke-width:2px
+  linkStyle 4,5,6,7 stroke:#344054,stroke-width:2px
+  linkStyle 8,9,10,11 stroke:#1570ef,stroke-width:2px
+  linkStyle 12,13,14,15 stroke:#d97706,stroke-width:2px
+      </pre>
+    </div>
+
+    <h2 class="section-title"><span class="section-num">2</span> Individual Sensor Connections</h2>
+    <div class="sensor-grid">
+      <!-- 1. BME280 -->
+      <div class="card">
+        <div class="sensor-header">
+          <img
+            class="sensor-thumb"
+            src="https://images.openai.com/static-rsc-4/n5YlimMTI-XnaNPtDtMyK_aBnygaSP0jtceD1bwvrHs1oOMA4D57RWSCCST9zpqWGc2PQreWu4-NNbImDi9hQy-NSbZQba06ArD05I6dweLzgqzlRM-HjgC2WgBKwWg0S36I6jiI2CYwZeDkKL5gw8ED0_wRDzSxYqdvpx8fetY?purpose=inline"
+            alt="BME280 Humidity, Temperature and Pressure Sensor"
+            onerror="this.style.display='none'"
+          />
+          <div>
+            <h3 class="sensor-name">1. BME280</h3>
+            <p class="sensor-role">Humidity, Temperature &amp; Pressure Sensor</p>
+          </div>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Sensor Pin</th>
+              <th>ESP32</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><code>VIN/VCC</code></td><td><span class="pin pin-vcc">3.3V</span></td></tr>
+            <tr><td><code>GND</code></td><td><span class="pin pin-gnd">GND</span></td></tr>
+            <tr><td><code>SDA</code></td><td><span class="pin pin-sda">GPIO 21</span></td></tr>
+            <tr><td><code>SCL</code></td><td><span class="pin pin-scl">GPIO 22</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- 2. VL53L0X -->
+      <div class="card">
+        <div class="sensor-header">
+          <img
+            class="sensor-thumb"
+            src="https://images.openai.com/static-rsc-4/bPzf_nO7OM_849H1kSDthUulHrdGZVyL8CQ9lVUHShZz47mZt0xS4ITCgpLSmCbHM5Dfz8rJqwPXgzm5Sn3D5OtljCOcR5snU_GwT9LWcSy9aMZI9-lFWMxGKysM3AxZFPBVx4T-yBiFVcC-gdOVoVIjfu43j4hsMwL8E9aDBfU?purpose=inline"
+            alt="VL53L0X Time of Flight Distance Sensor"
+            onerror="this.style.display='none'"
+          />
+          <div>
+            <h3 class="sensor-name">2. VL53L0X</h3>
+            <p class="sensor-role">Time-of-Flight Distance Sensor (30–1000 mm)</p>
+          </div>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Sensor Pin</th>
+              <th>ESP32</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><code>VIN</code></td><td><span class="pin pin-vcc">3.3V</span></td></tr>
+            <tr><td><code>GND</code></td><td><span class="pin pin-gnd">GND</span></td></tr>
+            <tr><td><code>SDA</code></td><td><span class="pin pin-sda">GPIO 21</span></td></tr>
+            <tr><td><code>SCL</code></td><td><span class="pin pin-scl">GPIO 22</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- 3. BH1750 -->
+      <div class="card">
+        <div class="sensor-header">
+          <img
+            class="sensor-thumb"
+            src="https://images.openai.com/static-rsc-4/pvBQAJIJxbXOAeGUoNI3N0WAFy7PQAxIH01V-q3eizumUdh4hEnOTgigxMkn2pFoOByliptdmiDvooFWCk_uOx25ot6X-ng1iO0OY0uJue54y0-KmwEIhGiQPmCDovykusYnwycj25HQXzUaCGMCcD9LoXl5nEE7fnPdaLqJeX8?purpose=inline"
+            alt="BH1750 GY-302 Light Sensor"
+            onerror="this.style.display='none'"
+          />
+          <div>
+            <h3 class="sensor-name">3. BH1750</h3>
+            <p class="sensor-role">GY-302 Ambient Light Sensor (I2C)</p>
+          </div>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Sensor Pin</th>
+              <th>ESP32</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><code>VCC</code></td><td><span class="pin pin-vcc">3.3V</span></td></tr>
+            <tr><td><code>GND</code></td><td><span class="pin pin-gnd">GND</span></td></tr>
+            <tr><td><code>SDA</code></td><td><span class="pin pin-sda">GPIO 21</span></td></tr>
+            <tr><td><code>SCL</code></td><td><span class="pin pin-scl">GPIO 22</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- 4. DS3231 RTC -->
+      <div class="card">
+        <div class="sensor-header">
+          <img
+            class="sensor-thumb"
+            src="https://images.openai.com/static-rsc-4/a00gBCTChLIVSOLZIH4VVN0gquARNTIu080azh6NmmjtW6hbFn85TVGby_VqWUPjbmvEGa0tEHME0dVaSDL2nT8Z0kvN0S-kGF6aOtvxqOVKJZ46HWDutFehYEMom42Nn-iQFyIRd-Z8tGDdMt4EcZDe5cf7YmGVHTAVWlzz8Jk?purpose=inline"
+            alt="DS3231 Precision Real Time Clock RTC"
+            onerror="this.style.display='none'"
+          />
+          <div>
+            <h3 class="sensor-name">4. DS3231 RTC</h3>
+            <p class="sensor-role">Precision Real-Time Clock Module</p>
+          </div>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Module Pin</th>
+              <th>ESP32</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><code>VCC</code></td><td><span class="pin pin-vcc">3.3V</span></td></tr>
+            <tr><td><code>GND</code></td><td><span class="pin pin-gnd">GND</span></td></tr>
+            <tr><td><code>SDA</code></td><td><span class="pin pin-sda">GPIO 21</span></td></tr>
+            <tr><td><code>SCL</code></td><td><span class="pin pin-scl">GPIO 22</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="note">
+      <strong>Wiring note:</strong> Because all four modules communicate over I2C with distinct default addresses, their <code>SDA</code> lines connect together to <strong>GPIO 21</strong> and their <code>SCL</code> lines connect together to <strong>GPIO 22</strong>, all powered from the ESP32 <strong>3V3</strong> and <strong>GND</strong> pins.
+    </div>
+  </div>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+  <script>
+    mermaid.initialize({
+      startOnLoad: true,
+      theme: "neutral",
+      flowchart: { curve: "basis", nodeSpacing: 22, rankSpacing: 70 }
+    });
+  </script>
+</body>
+</html>

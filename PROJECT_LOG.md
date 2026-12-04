@@ -636,3 +636,59 @@ User restated the original four objectives and asked to finish what was left.
 ## 19. 2026-12-01 · Pushed everything to GitHub
 - Commit d02e777 on main: paper/, webapp/, site_features/site_models, CV v2c, updated final v2b checkpoint, figures, LaTeX report template.
 - LaTeX build artifacts (paper/*.aux, .bbl, .blg, .log, .out, .spl) are now in .gitignore. webapp/runs and webapp/certs remain ignored.
+
+## 20. 2026-12-01 · Added Dr. Madhu Gupta as an author
+- Added Madhu Gupta as the seventh (last) author, with a second affiliation: Department of Community Medicine and School of Public Health, PGIMER, Chandigarh 160012.
+- The author list now uses elsarticle affiliation labels (`tiet`, `pgi`).
+- CRediT entry added as "Validation, Writing – review & editing". **Her actual roles still need confirming.**
+- Paper compiles cleanly; Overleaf zip updated (main.tex, main.bbl).
+
+## 21. 2026-12-01 · Removed two authors
+- Removed Shubham Goyal and Akshat Sarin from the paper: author list and CRediT statement.
+- Authors are now Anshum Singla, Preet Kanwar Singh, Simranjit Kaur, Harpreet Singh and Madhu Gupta.
+- Paper compiles cleanly; Overleaf zip updated.
+
+## 22. 2026-12-01 · CRediT roles updated
+- Preet Kanwar Singh: changed to "Resources (hardware device), Writing – review & editing" (built the hardware device; reviewed the paper).
+- Dr. Harpreet Singh and Dr. Simranjit Kaur are the project mentors. Both already have the Supervision role; no change.
+
+## 23. 2026-12-01 · Corresponding author email filled in
+- Replaced the `[corresponding author e-mail]` placeholder with Anshum's work Gmail. Only the corresponding author's email is printed, as Elsevier requires.
+
+## 24. 2026-12-01 · Real thermograms in the architecture figure (Fig. 2)
+- Fig. 2 now shows real FLIR photos of one volunteer (FLIR0074 hand, FLIR0077 tongue, FLIR0078/79 feet) in place of the synthetic thumbnails.
+- The face is now the "missing" example lane; tongue moved to lane 3. Reason: the face photo is identifiable and would need publication consent; tight foot, hand and tongue crops are not identifiable.
+- New `figures/architecture/make_real_thumbs.py`:
+  - Converts the photos to °C and masks out the background (feet: superellipse plus a hot cut to drop the legs; tongue: U-shaped mask that excludes lips and beard).
+  - Renders them in inferno with no FLIR overlay.
+  - Takes the source folder as an argument, so the volunteer's name never reaches the figure or the repo.
+- Synthetic thumbnails kept in `thumbs_synthetic.json`; old render in `_fig2_model_before_real_photos.png` (ignored by git).
+- Template: hands/tongue cards say "trained on synthetic"; heading is "face photo missing".
+- Paper:
+  - Caption updated (face missing, real volunteer photos, hand and tongue branches trained on synthetic data).
+  - Ethics statement now mentions the volunteer images. **Consent wording is a bracketed placeholder to confirm.**
+- Paper compiles; zip updated (main.tex, main.bbl, figures/fig2_model.png).
+
+## 25. 2026-12-01 · Added Sanjay Kumar Bhadada; Harpreet Singh co-corresponding
+- New last author: Sanjay Kumar Bhadada, Department of Endocrinology, PGIMER, Chandigarh (affiliation label `pgiendo`).
+  - CRediT entry "Validation, Writing – review & editing". **Roles still need confirming.**
+- Dr. Harpreet Singh is now a corresponding author alongside Anshum (harpreet.s@thapar.edu); the footnote reads "Corresponding authors."
+- Author order: Singla, Preet Kanwar Singh, Simranjit Kaur, Harpreet Singh, Madhu Gupta, Sanjay Kumar Bhadada.
+- Paper compiles; zip updated.
+
+## 26. 2026-12-01 · Harpreet Singh is the sole corresponding author
+- Anshum is no longer a corresponding author: the asterisk and email were removed. Anshum stays first author.
+- Footnote now reads "Corresponding author. Email address: harpreet.s@thapar.edu (Harpreet Singh)".
+
+## 27. 2026-12-02 · CRediT statement refined
+- Sanjay Kumar Bhadada: Validation (endocrinology domain expertise), Writing – review & editing.
+- Madhu Gupta: Validation (community medicine and healthcare expertise), Writing – review & editing.
+- Others refined within the 14 CRediT roles:
+  - Anshum: + Investigation, Validation.
+  - Preet: "thermal imaging hardware device".
+  - Simranjit: + Methodology.
+  - Harpreet: + Project administration.
+- Placeholder "confirm roles" comments removed.
+
+## 28. 2026-12-02 · CRediT for the PGIMER authors
+- Madhu Gupta and Sanjay Kumar Bhadada now list "Validation" only. The bracketed expertise and "Writing – review & editing" were removed.

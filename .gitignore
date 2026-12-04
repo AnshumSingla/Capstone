@@ -31,3 +31,7 @@ paper/*.blg
 paper/*.log
 paper/*.out
 paper/*.spl
+paper/*.fls
+paper/*.fdb_latexmk
+figures/architecture/_real_thumbs/
+figures/architecture/_fig2_model_before_real_photos.png

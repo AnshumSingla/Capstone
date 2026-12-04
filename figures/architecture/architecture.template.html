@@ -185,14 +185,14 @@ footer { color: var(--muted); font-size: 12.5px; max-width: 110ch; }
 </section>
 
 <section id="model" data-fig>
-  <div class="fig-head"><span class="fig-no">Figure 2</span><h2>How one prediction is made (example: tongue photo missing)</h2></div>
+  <div class="fig-head"><span class="fig-no">Figure 2</span><h2>How one prediction is made (example: face photo missing)</h2></div>
   <div class="legend">
     <span><i class="sw"></i>data that is present</span>
     <span><i class="sw miss"></i>missing input: skipped, never zero-filled</span>
   </div>
   <figure>
     <div class="scroll">
-    <svg viewBox="0 0 1320 640" role="img" aria-label="Each provided photo is preprocessed and encoded by one shared MobileNetV3-Small. Masked attention pools only the present sites, the tongue lane is skipped. The pooled image vector is joined with an optional clinical vector and presence flags, then three heads output risk score, glucose estimate and per-site scores.">
+    <svg viewBox="0 0 1320 640" role="img" aria-label="Each provided photo is preprocessed and encoded by one shared MobileNetV3-Small. Masked attention pools only the present sites, the face lane is skipped. The pooled image vector is joined with an optional clinical vector and presence flags, then three heads output risk score, glucose estimate and per-site scores.">
       <defs>
         <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
         <marker id="am" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ah-m"/></marker>
@@ -214,15 +214,17 @@ footer { color: var(--muted); font-size: 12.5px; max-width: 110ch; }
       <rect x="20" y="150" width="190" height="92" rx="7" class="box"/>
       <image href="{{hands}}" x="26" y="158" width="100" height="75"/>
       <text x="134" y="186" class="t-title">Hands</text>
-      <text x="134" y="206" class="t-small">synthetic</text>
+      <text x="134" y="206" class="t-small">trained on</text>
+      <text x="134" y="222" class="t-small">synthetic</text>
       <rect x="20" y="256" width="190" height="92" rx="7" class="box"/>
-      <image href="{{face}}" x="26" y="264" width="100" height="75"/>
-      <text x="134" y="292" class="t-title">Face</text>
-      <text x="134" y="312" class="t-small">synthetic</text>
+      <image href="{{tongue}}" x="26" y="264" width="100" height="75"/>
+      <text x="134" y="292" class="t-title">Tongue</text>
+      <text x="134" y="312" class="t-small">trained on</text>
+      <text x="134" y="328" class="t-small">synthetic</text>
       <rect x="20" y="362" width="190" height="92" rx="7" class="box-miss"/>
       <rect x="26" y="370" width="100" height="75" rx="4" class="box-miss"/>
       <text x="76" y="412" class="t-small" text-anchor="middle">no photo</text>
-      <text x="134" y="398" class="t-title">Tongue</text>
+      <text x="134" y="398" class="t-title">Face</text>
       <text x="134" y="418" class="t-small">not provided</text>
       <rect x="20" y="484" width="190" height="92" rx="7" class="box"/>
       <text x="34" y="510" class="t-title">Clinical (optional)</text>
@@ -263,7 +265,7 @@ footer { color: var(--muted); font-size: 12.5px; max-width: 110ch; }
       <text x="515" y="211" class="t-small" text-anchor="middle">+ hands embedding</text>
       <rect x="440" y="274" width="150" height="56" rx="6" class="box-acc"/>
       <text x="515" y="298" class="t-title" text-anchor="middle">MobileNetV3-S</text>
-      <text x="515" y="317" class="t-small" text-anchor="middle">+ face embedding</text>
+      <text x="515" y="317" class="t-small" text-anchor="middle">+ tongue embedding</text>
       <rect x="440" y="380" width="150" height="56" rx="6" class="box-miss"/>
       <text x="515" y="404" class="t-small" text-anchor="middle">not run</text>
       <text x="515" y="422" class="t-small" text-anchor="middle">(no compute)</text>
@@ -291,10 +293,10 @@ footer { color: var(--muted); font-size: 12.5px; max-width: 110ch; }
       <text x="714" y="217" class="t-mono">hands</text>
       <rect x="770" y="207" width="110" height="12" rx="2" class="bar-bg"/><rect x="770" y="207" width="30" height="12" rx="2" class="bar"/>
       <text x="922" y="217" class="t-mono" text-anchor="end">.27</text>
-      <text x="714" y="323" class="t-mono">face</text>
+      <text x="714" y="323" class="t-mono">tongue</text>
       <rect x="770" y="313" width="110" height="12" rx="2" class="bar-bg"/><rect x="770" y="313" width="17" height="12" rx="2" class="bar"/>
       <text x="922" y="323" class="t-mono" text-anchor="end">.15</text>
-      <text x="714" y="413" class="t-mono" fill-opacity=".6">tongue</text>
+      <text x="714" y="413" class="t-mono" fill-opacity=".6">face</text>
       <text x="770" y="413" class="t-small">score = −∞ → w = 0</text>
       <text x="714" y="140" class="t-small">w = softmax(score) over</text>
       <text x="714" y="156" class="t-small">present sites only</text>
